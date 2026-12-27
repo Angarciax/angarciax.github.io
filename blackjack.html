@@ -1,0 +1,1142 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Blackjack Multijugador Local - Casino Royale</title>
+    <!-- Tailwind CSS para diseño responsive y utilidades -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Fuentes de Google: Playfair Display para títulos elegantes e Inter para lectura clara -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Playfair+Display:wght@600;700;800&display=swap" rel="stylesheet">
+    <!-- Font Awesome para iconos -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        /* Estilos personalizados para estética de casino */
+        :root {
+            --felt-green: #0b5d34;
+            --felt-dark: #052e1a;
+            --gold: #d4af37;
+            --gold-light: #f3e5ab;
+            --gold-dark: #aa8220;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background: radial-gradient(circle at center, #0e6f3f 0%, #073d22 60%, #031d10 100%);
+            height: 100vh;
+            max-height: 100vh;
+            color: #f8fafc;
+            overflow: hidden;
+            margin: 0;
+        }
+        /* Cartas realistas con posicionamiento absoluto para evitar desbordes */
+        .playing-card {
+            width: 68px;
+            height: 98px;
+            background: linear-gradient(145deg, #ffffff 0%, #f1f5f9 100%);
+            border-radius: 8px;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.4), inset 0 0 0 1px rgba(0, 0, 0, 0.1);
+            position: relative;
+            overflow: hidden;
+            box-sizing: border-box;
+            user-select: none;
+            animation: dealCard 0.3s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+            flex-shrink: 0;
+        }
+
+        .card-corner {
+            position: absolute;
+            line-height: 1;
+            text-align: center;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            font-weight: 700;
+        }
+
+        .card-corner.top-left {
+            top: 5px;
+            left: 6px;
+        }
+
+        .card-corner.bottom-right {
+            bottom: 5px;
+            right: 6px;
+            transform: rotate(180deg);
+        }
+
+        .card-val {
+            font-size: 13px;
+        }
+
+        .card-suit-sm {
+            font-size: 11px;
+            margin-top: 1px;
+        }
+
+        .card-center {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 28px;
+            line-height: 1;
+        }
+
+        .playing-card.red {
+            color: #dc2626;
+        }
+
+        .playing-card.black {
+            color: #0f172a;
+        }
+
+        .playing-card.card-back {
+            background: repeating-linear-gradient(
+                45deg,
+                #991b1b,
+                #991b1b 6px,
+                #7f1d1d 6px,
+                #7f1d1d 12px
+            );
+            border: 3px solid #f8fafc;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.45);
+        }
+
+        .playing-card.card-back::after {
+            content: '♠';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            color: rgba(212, 175, 55, 0.7);
+            font-size: 1.75rem;
+        }
+        ::-webkit-scrollbar-track {
+            background: rgba(0, 0, 0, 0.2);
+        }
+        ::-webkit-scrollbar-thumb {
+            background: rgba(212, 175, 55, 0.5);
+            border-radius: 4px;
+        }
+    </style>
+</head>
+<body class="felt-pattern flex flex-col h-screen max-h-screen overflow-hidden">
+
+    <!-- ENCABEZADO COMPACTO EN UNA SOLA LÍNEA -->
+    <header class="w-full h-11 shrink-0 px-3 sm:px-4 border-b border-yellow-600/30 bg-black/40 backdrop-blur-sm flex items-center justify-between z-30">
+        <div class="flex items-center gap-2 min-w-0">
+            <div class="w-7 h-7 rounded-full bg-gradient-to-br from-yellow-300 via-yellow-500 to-yellow-700 flex items-center justify-center shadow text-black font-bold text-sm shrink-0">
+                ♠
+            </div>
+            <h1 class="font-casino text-lg font-bold text-yellow-400 tracking-wide whitespace-nowrap">
+                Blackjack Royale
+            </h1>
+        </div>
+
+        <!-- Indicador de ronda (visible durante la partida) -->
+        <div id="header-game-info" class="hidden flex items-center gap-2 sm:gap-3 shrink-0">
+            <div class="px-2.5 py-1 rounded-md bg-emerald-950/90 border border-yellow-500/40 text-xs whitespace-nowrap">
+                <span class="text-emerald-300">Ronda:</span>
+                <span id="round-counter" class="font-bold text-yellow-400 ml-1">1 / 10</span>
+            </div>
+            <button onclick="confirmReset()" class="text-xs px-2.5 py-1 rounded-md bg-red-900/70 hover:bg-red-800/90 border border-red-500/40 text-red-100 transition whitespace-nowrap">
+                <i class="fa-solid fa-rotate-right mr-1"></i>Nueva Partida
+            </button>
+        </div>
+    </header>
+
+    <!-- CONTENEDOR PRINCIPAL -->
+    <main class="flex-1 min-h-0 w-full max-w-7xl mx-auto p-2.5 sm:p-3 flex flex-col justify-center overflow-hidden">
+
+        <!-- ==========================================
+             1. PANTALLA DE CONFIGURACIÓN INICIAL
+             ========================================== -->
+        <section id="setup-screen" class="w-full max-w-2xl mx-auto glass-panel rounded-2xl p-4 sm:p-6 border border-yellow-500/40 max-h-full overflow-y-auto">
+            <div class="text-center mb-4">
+                <h2 class="font-casino text-2xl sm:text-3xl font-bold text-yellow-400 mb-1">Configuración de la Mesa</h2>
+                <p class="text-emerald-100/80 text-xs sm:text-sm">
+                    Juega en solitario o comparte el ordenador por turnos. Apuesta mínima: <span class="text-yellow-300 font-semibold">$5</span>.
+                </p>
+            </div>
+
+            <div class="space-y-3.5">
+                <!-- Parámetros numéricos -->
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    <div class="bg-black/30 p-3 rounded-xl border border-emerald-700/50">
+                        <label for="num-players" class="block text-[11px] uppercase tracking-wider text-yellow-300 font-semibold mb-1.5">
+                            <i class="fa-solid fa-users mr-1"></i> Jugadores
+                        </label>
+                        <select id="num-players" class="w-full bg-emerald-950 text-white border border-yellow-600/40 rounded-lg px-2.5 py-1.5 text-sm focus:outline-none focus:border-yellow-400 font-semibold">
+                            <option value="1">1 Jugador</option>
+                            <option value="2" selected>2 Jugadores</option>
+                            <option value="3">3 Jugadores</option>
+                            <option value="4">4 Jugadores</option>
+                            <option value="5">5 Jugadores</option>
+                            <option value="6">6 Jugadores</option>
+                        </select>
+                    </div>
+
+                    <div class="bg-black/30 p-3 rounded-xl border border-emerald-700/50">
+                        <label for="max-rounds" class="block text-[11px] uppercase tracking-wider text-yellow-300 font-semibold mb-1.5">
+                            <i class="fa-solid fa-flag-checkered mr-1"></i> Rondas (1-50)
+                        </label>
+                        <input id="max-rounds" type="number" min="1" max="50" value="10"
+                            class="w-full bg-emerald-950 text-white border border-yellow-600/40 rounded-lg px-2.5 py-1.5 text-sm focus:outline-none focus:border-yellow-400 font-semibold text-center">
+                    </div>
+
+                    <div class="bg-black/30 p-3 rounded-xl border border-emerald-700/50">
+                        <label for="starting-money" class="block text-[11px] uppercase tracking-wider text-yellow-300 font-semibold mb-1.5">
+                            <i class="fa-solid fa-coins mr-1"></i> Saldo ($5-$100)
+                        </label>
+                        <input id="starting-money" type="number" min="5" max="100" value="50"
+                            class="w-full bg-emerald-950 text-white border border-yellow-600/40 rounded-lg px-2.5 py-1.5 text-sm focus:outline-none focus:border-yellow-400 font-semibold text-center">
+                    </div>
+                </div>
+
+                <!-- Nombres de los jugadores -->
+                <div class="bg-black/30 p-3 rounded-xl border border-emerald-700/50">
+                    <h3 class="text-[11px] uppercase tracking-wider text-yellow-300 font-semibold mb-2">
+                        <i class="fa-solid fa-id-card mr-1"></i> Nombres de los Jugadores
+                    </h3>
+                    <div id="player-names-container" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                        <!-- Generado dinámicamente por JS -->
+                    </div>
+                </div>
+
+                <!-- Botón de error si validación falla -->
+                <div id="setup-error" class="hidden text-center text-xs text-red-200 bg-red-900/60 border border-red-500/50 rounded-lg py-1.5 px-3"></div>
+
+                <!-- Reglas resumidas -->
+                <div class="text-[11px] text-emerald-200/75 bg-emerald-950/50 p-2 rounded-lg border border-emerald-800/50 flex flex-wrap gap-x-4 gap-y-1 justify-center">
+                    <span><i class="fa-solid fa-check text-yellow-400 mr-1"></i> Blackjack 3:2</span>
+                    <span><i class="fa-solid fa-check text-yellow-400 mr-1"></i> Crupier pide hasta 17</span>
+                    <span><i class="fa-solid fa-check text-yellow-400 mr-1"></i> Saldo &lt; $5 = Eliminado</span>
+                </div>
+
+                <!-- Botón iniciar -->
+                <button onclick="startGame()" class="btn-gold w-full py-2.5 rounded-xl text-base uppercase tracking-wider flex items-center justify-center gap-2">
+                    <i class="fa-solid fa-play"></i> Iniciar Partida
+                </button>
+            </div>
+        </section>
+
+        <!-- ==========================================
+             2. PANTALLA PRINCIPAL DE JUEGO
+             ========================================== -->
+        <section id="game-screen" class="hidden w-full h-full min-h-0 flex flex-col lg:flex-row gap-3 overflow-hidden">
+
+            <!-- PANEL LATERAL: TABLA DE JUGADORES -->
+            <aside class="w-full lg:w-[230px] shrink-0 glass-panel rounded-xl p-3 flex flex-col min-h-0 max-h-[140px] lg:max-h-full order-2 lg:order-1">
+                <div class="flex items-center justify-between border-b border-yellow-600/30 pb-2 mb-2 shrink-0">
+                    <h2 class="font-casino text-base text-yellow-400 font-bold">
+                        <i class="fa-solid fa-ranking-star mr-1"></i> Jugadores
+                    </h2>
+                    <span id="phase-badge" class="text-[10px] uppercase font-bold px-2 py-0.5 rounded-full bg-yellow-500/20 text-yellow-300 border border-yellow-500/40">
+                        Apuestas
+                    </span>
+                </div>
+
+                <div id="players-scoreboard" class="space-y-2 overflow-y-auto pr-1 flex-1 min-h-0">
+                    <!-- Tarjetas de jugadores generadas dinámicamente -->
+                </div>
+            </aside>
+
+            <!-- MESA DE JUEGO CENTRAL -->
+            <div class="flex-1 min-h-0 flex flex-col gap-2.5 order-1 lg:order-2 overflow-hidden">
+
+                <!-- ZONA DEL CRUPIER (BANCA) -->
+                <div class="glass-panel rounded-xl p-3 text-center relative shrink-0">
+                    <div class="flex items-center justify-between mb-1.5">
+                        <div class="flex items-center gap-2">
+                            <span class="w-2 h-2 rounded-full bg-yellow-400 animate-pulse"></span>
+                            <h2 class="font-casino text-base sm:text-lg text-yellow-400 font-bold">Banca (Crupier)</h2>
+                        </div>
+                        <div class="px-2.5 py-0.5 rounded-full bg-black/40 border border-yellow-500/30 text-xs font-bold text-white">
+                            Puntos: <span id="dealer-score" class="text-yellow-300">0</span>
+                        </div>
+                    </div>
+
+                    <div id="dealer-cards" class="flex flex-wrap items-center justify-center gap-2 min-h-[104px] py-1">
+                        <!-- Cartas del crupier -->
+                        <div class="text-emerald-200/50 text-xs italic">Esperando apuestas...</div>
+                    </div>
+
+                    <div id="dealer-status" class="text-xs font-semibold text-yellow-200 min-h-[16px]"></div>
+                </div>
+
+                <!-- BANNER DE TURNO ACTUAL -->
+                <div id="turn-banner" class="shrink-0 bg-gradient-to-r from-emerald-950/90 via-yellow-900/40 to-emerald-950/90 border border-yellow-500/50 rounded-lg py-1.5 px-3 text-center shadow">
+                    <p id="turn-banner-text" class="text-sm sm:text-base font-bold text-yellow-300 tracking-wide">
+                        Turno de Jugador 1
+                    </p>
+                </div>
+
+                <!-- ÁREA INTERACTIVA SEGÚN FASE -->
+                <div class="glass-panel rounded-xl p-3 sm:p-4 flex-1 min-h-0 flex flex-col justify-center overflow-y-auto">
+
+                    <!-- A) FASE DE APUESTAS -->
+                    <div id="betting-panel" class="hidden space-y-3 my-auto">
+                        <div class="text-center">
+                            <p class="text-emerald-200 text-xs sm:text-sm">Saldo disponible de <strong id="bet-player-name" class="text-yellow-300"></strong></p>
+                            <p class="text-2xl font-bold text-white mt-0.5">$<span id="bet-player-balance">50</span></p>
+                        </div>
+
+                        <div class="max-w-sm mx-auto space-y-2.5">
+                            <!-- Input numérico + Slider -->
+                            <div class="flex items-center gap-2 bg-black/40 p-2 rounded-lg border border-yellow-600/40">
+                                <span class="text-yellow-400 font-bold text-lg pl-1">$</span>
+                                <input id="bet-input" type="number" min="5" value="5"
+                                    class="w-full bg-transparent text-xl font-bold text-white focus:outline-none text-center">
+                            </div>
+
+                            <input id="bet-slider" type="range" min="5" max="50" value="5" step="1"
+                                class="w-full accent-yellow-500 cursor-pointer">
+
+                            <!-- Botones rápidos de apuesta -->
+                            <div class="grid grid-cols-4 gap-2">
+                                <button onclick="setQuickBet(5)" class="btn-casino py-1.5 rounded-lg bg-emerald-800 hover:bg-emerald-700 border border-yellow-500/30 font-bold text-xs text-white">$5</button>
+                                <button onclick="setQuickBet(10)" id="btn-bet-10" class="btn-casino py-1.5 rounded-lg bg-emerald-800 hover:bg-emerald-700 border border-yellow-500/30 font-bold text-xs text-white">$10</button>
+                                <button onclick="setQuickBet(25)" id="btn-bet-25" class="btn-casino py-1.5 rounded-lg bg-emerald-800 hover:bg-emerald-700 border border-yellow-500/30 font-bold text-xs text-white">$25</button>
+                                <button onclick="setQuickBet('all')" class="btn-casino py-1.5 rounded-lg bg-amber-700 hover:bg-amber-600 border border-yellow-400/50 font-bold text-xs text-white">Todo</button>
+                            </div>
+
+                            <button onclick="confirmBet()" class="btn-gold w-full py-2.5 rounded-xl text-sm uppercase tracking-wider">
+                                <i class="fa-solid fa-coins mr-1.5"></i> Apostar
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- B) FASE DE JUEGO DEL JUGADOR -->
+                    <div id="playing-panel" class="hidden flex flex-col justify-between h-full min-h-0 gap-2">
+                        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-emerald-700/50 pb-2 shrink-0">
+                            <div>
+                                <h3 id="active-player-title" class="font-casino text-lg sm:text-xl text-yellow-400 font-bold leading-tight">Jugador</h3>
+                                <p class="text-[11px] sm:text-xs text-emerald-200">
+                                    Apuesta: <span class="text-yellow-300 font-bold">$<span id="active-player-bet">0</span></span>
+                                    | Saldo restante: <span class="text-white font-semibold">$<span id="active-player-balance">0</span></span>
+                                </p>
+                            </div>
+                            <div class="px-3 py-1 rounded-full bg-black/50 border border-yellow-500/50 text-sm font-bold text-white">
+                                Puntos: <span id="active-player-score" class="text-yellow-300">0</span>
+                            </div>
+                        </div>
+
+                        <!-- Cartas del jugador activo -->
+                        <div id="active-player-cards" class="flex flex-wrap items-center justify-center gap-2 min-h-[104px] py-1 my-auto">
+                            <!-- Cartas generadas por JS -->
+                        </div>
+
+                        <div id="active-player-message" class="text-center text-xs sm:text-sm font-bold min-h-[18px] text-yellow-200 shrink-0"></div>
+
+                        <!-- Controles de acción -->
+                        <div id="action-buttons" class="grid grid-cols-3 gap-2 max-w-lg w-full mx-auto shrink-0">
+                            <button id="btn-hit" onclick="playerHit()" class="btn-casino py-2 rounded-xl bg-blue-700 hover:bg-blue-600 border border-blue-400/50 font-bold text-xs sm:text-sm text-white flex items-center justify-center gap-1.5">
+                                <i class="fa-solid fa-plus-circle"></i> Pedir Carta
+                            </button>
+                            <button id="btn-stand" onclick="playerStand()" class="btn-casino py-2 rounded-xl bg-emerald-700 hover:bg-emerald-600 border border-emerald-400/50 font-bold text-xs sm:text-sm text-white flex items-center justify-center gap-1.5">
+                                <i class="fa-solid fa-hand"></i> Plantarse
+                            </button>
+                            <button id="btn-double" onclick="playerDouble()" class="btn-casino py-2 rounded-xl bg-amber-600 hover:bg-amber-500 border border-yellow-300/50 font-bold text-xs sm:text-sm text-white flex items-center justify-center gap-1.5">
+                                <i class="fa-solid fa-angles-up"></i> Doblar
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- C) FASE DE RESOLUCIÓN DE LA RONDA -->
+                    <div id="results-panel" class="hidden flex flex-col h-full min-h-0 gap-3 justify-center">
+                        <h3 class="font-casino text-xl text-center text-yellow-400 font-bold shrink-0">
+                            Resultados de la Ronda <span id="results-round-num"></span>
+                        </h3>
+
+                        <div id="round-results-list" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 overflow-y-auto min-h-0 pr-1">
+                            <!-- Resumen de cada jugador en esta ronda -->
+                        </div>
+
+                        <div class="pt-1 text-center shrink-0">
+                            <button id="btn-next-round" onclick="nextRound()" class="btn-gold px-6 py-2 rounded-xl text-sm uppercase tracking-wider">
+                                Siguiente Ronda <i class="fa-solid fa-arrow-right ml-1.5"></i>
+                            </button>
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+        </section>
+
+        <!-- ==========================================
+             3. PANTALLA FINAL / PODIO
+             ========================================== -->
+        <section id="gameover-screen" class="hidden w-full max-w-xl mx-auto glass-panel rounded-2xl p-5 sm:p-6 text-center border border-yellow-500/50 max-h-full overflow-y-auto">
+            <div class="mb-2">
+                <i id="gameover-icon" class="fa-solid fa-trophy text-4xl sm:text-5xl text-yellow-400 drop-shadow-[0_0_15px_rgba(250,204,21,0.6)]"></i>
+            </div>
+            <h2 id="gameover-title" class="font-casino text-2xl sm:text-3xl font-bold text-yellow-400 mb-1">¡Fin de la Partida!</h2>
+            <p id="gameover-reason" class="text-emerald-200 text-xs sm:text-sm mb-4">
+                Se han completado todas las rondas.
+            </p>
+
+            <!-- Destacado Ganador -->
+            <div id="winner-banner" class="bg-gradient-to-r from-yellow-900/40 via-yellow-600/30 to-yellow-900/40 border border-yellow-400/60 rounded-xl p-3 mb-4">
+                <p id="winner-label" class="text-[11px] uppercase tracking-widest text-yellow-300 font-semibold">Campeón de la Mesa</p>
+                <p id="winner-name" class="font-casino text-xl sm:text-2xl font-bold text-white mt-0.5">Jugador 1</p>
+                <p id="winner-money" class="text-lg font-bold text-yellow-400 mt-0.5">$100</p>
+            </div>
+
+            <!-- Tabla de clasificación final -->
+            <div id="final-leaderboard" class="space-y-2 mb-5 text-left">
+                <!-- Generado dinámicamente -->
+            </div>
+
+            <button onclick="resetToSetup()" class="btn-gold px-6 py-2.5 rounded-xl text-sm uppercase tracking-wider inline-flex items-center gap-2">
+                <i class="fa-solid fa-rotate-right"></i> Jugar Nueva Partida
+            </button>
+        </section>
+
+    </main>
+
+    <!-- MODAL DE CONFIRMACIÓN PERSONALIZADO (Sin usar alert/confirm) -->
+    <div id="confirm-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm p-4">
+        <div class="glass-panel rounded-2xl p-6 max-w-sm w-full text-center border border-yellow-500/50">
+            <i class="fa-solid fa-triangle-exclamation text-3xl text-yellow-400 mb-3"></i>
+            <h3 class="font-casino text-xl font-bold text-white mb-2">¿Reiniciar partida?</h3>
+            <p class="text-sm text-emerald-100/80 mb-5">Se perderá el progreso actual y volverás a la pantalla de configuración.</p>
+            <div class="flex gap-3 justify-center">
+                <button onclick="closeConfirmModal()" class="btn-casino flex-1 py-2.5 rounded-xl bg-emerald-900 hover:bg-emerald-800 text-white font-semibold border border-emerald-600/50">
+                    Cancelar
+                </button>
+                <button onclick="resetToSetup()" class="btn-casino flex-1 py-2.5 rounded-xl bg-red-700 hover:bg-red-600 text-white font-semibold border border-red-400/50">
+                    Reiniciar
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==========================================
+         LÓGICA DEL JUEGO (JAVASCRIPT)
+         ========================================== -->
+    <script>
+        // --- Constantes y Estado Global ---
+        const MIN_BET = 5;
+        const SUITS = [
+            { symbol: '♠', name: 'spades', color: 'black' },
+            { symbol: '♥', name: 'hearts', color: 'red' },
+            { symbol: '♦', name: 'diamonds', color: 'red' },
+            { symbol: '♣', name: 'clubs', color: 'black' }
+        ];
+        const VALUES = ['A', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K'];
+
+        let state = {
+            players: [],
+            dealer: { hand: [] },
+            deck: [],
+            currentRound: 1,
+            maxRounds: 10,
+            currentPlayerIndex: 0,
+            phase: 'setup', // 'setup', 'betting', 'playing', 'dealer', 'results', 'gameover'
+            hideDealerHoleCard: true
+        };
+
+        // --- Inicialización de Pantalla de Configuración ---
+        document.addEventListener('DOMContentLoaded', () => {
+            renderPlayerNameInputs();
+            document.getElementById('num-players').addEventListener('change', renderPlayerNameInputs);
+
+            // Sincronizar input y slider de apuestas
+            const betInput = document.getElementById('bet-input');
+            const betSlider = document.getElementById('bet-slider');
+
+            betInput.addEventListener('input', () => {
+                const player = state.players[state.currentPlayerIndex];
+                if (!player) return;
+                let val = parseInt(betInput.value, 10);
+                if (isNaN(val)) return;
+                if (val > player.balance) val = player.balance;
+                betSlider.value = Math.max(MIN_BET, val);
+            });
+
+            betSlider.addEventListener('input', () => {
+                betInput.value = betSlider.value;
+            });
+        });
+
+        function renderPlayerNameInputs() {
+            const count = parseInt(document.getElementById('num-players').value, 10);
+            const container = document.getElementById('player-names-container');
+            const existingValues = [];
+
+            container.querySelectorAll('input').forEach(inp => existingValues.push(inp.value));
+            container.innerHTML = '';
+
+            for (let i = 0; i < count; i++) {
+                const val = existingValues[i] || `Jugador ${i + 1}`;
+                const div = document.createElement('div');
+                div.innerHTML = `
+                    <label class="block text-[11px] text-emerald-300 mb-1">Jugador ${i + 1}</label>
+                    <input type="text" maxlength="16" value="${val}"
+                        class="player-name-input w-full bg-emerald-950/90 text-white border border-yellow-600/30 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-yellow-400"
+                        placeholder="Nombre del jugador ${i + 1}">
+                `;
+                container.appendChild(div);
+            }
+        }
+
+        // --- Gestión de Baraja y Cartas ---
+        function createDeck() {
+            const deck = [];
+            for (const suit of SUITS) {
+                for (const value of VALUES) {
+                    deck.push({ suit: suit.symbol, color: suit.color, value });
+                }
+            }
+            // Barajar con Fisher-Yates
+            for (let i = deck.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [deck[i], deck[j]] = [deck[j], deck[i]];
+            }
+            return deck;
+        }
+
+        function drawCard() {
+            if (state.deck.length < 10) {
+                state.deck = createDeck();
+            }
+            return state.deck.pop();
+        }
+
+        function calculateHandScore(hand) {
+            let score = 0;
+            let aces = 0;
+
+            for (const card of hand) {
+                if (card.value === 'A') {
+                    aces++;
+                    score += 11;
+                } else if (['J', 'Q', 'K'].includes(card.value)) {
+                    score += 10;
+                } else {
+                    score += parseInt(card.value, 10);
+                }
+            }
+
+            // Ajustar Ases de 11 a 1 si se pasa de 21
+            while (score > 21 && aces > 0) {
+                score -= 10;
+                aces--;
+            }
+
+            return score;
+        }
+
+        function isBlackjack(hand) {
+            return hand.length === 2 && calculateHandScore(hand) === 21;
+        }
+
+        function createCardHTML(card, hidden = false) {
+            if (hidden) {
+                return `<div class="playing-card card-back" aria-label="Carta oculta"></div>`;
+            }
+            return `
+                <div class="playing-card ${card.color}">
+                    <div class="card-corner top-left">
+                        <span class="card-val">${card.value}</span>
+                        <span class="card-suit-sm">${card.suit}</span>
+                    </div>
+                    <div class="card-center">${card.suit}</div>
+                    <div class="card-corner bottom-right">
+                        <span class="card-val">${card.value}</span>
+                        <span class="card-suit-sm">${card.suit}</span>
+                    </div>
+                </div>
+            `;
+        }
+
+        // --- Inicio de Partida ---
+        function startGame() {
+            const maxRoundsInput = parseInt(document.getElementById('max-rounds').value, 10);
+            const startingMoneyInput = parseInt(document.getElementById('starting-money').value, 10);
+            const errorEl = document.getElementById('setup-error');
+
+            if (isNaN(maxRoundsInput) || maxRoundsInput < 1 || maxRoundsInput > 50) {
+                errorEl.textContent = 'El número de rondas debe estar entre 1 y 50.';
+                errorEl.classList.remove('hidden');
+                return;
+            }
+
+            if (isNaN(startingMoneyInput) || startingMoneyInput < 5 || startingMoneyInput > 100) {
+                errorEl.textContent = 'El dinero inicial debe estar entre $5 y $100.';
+                errorEl.classList.remove('hidden');
+                return;
+            }
+
+            errorEl.classList.add('hidden');
+
+            const nameInputs = document.querySelectorAll('.player-name-input');
+            state.players = [];
+            nameInputs.forEach((inp, idx) => {
+                const name = inp.value.trim() || `Jugador ${idx + 1}`;
+                state.players.push({
+                    id: idx,
+                    name,
+                    balance: startingMoneyInput,
+                    bet: 0,
+                    hand: [],
+                    eliminated: false,
+                    roundResult: null,
+                    roundDelta: 0,
+                    statusText: 'Activo'
+                });
+            });
+
+            state.maxRounds = maxRoundsInput;
+            state.currentRound = 1;
+            state.deck = createDeck();
+
+            // Cambiar de pantalla
+            document.getElementById('setup-screen').classList.add('hidden');
+            document.getElementById('gameover-screen').classList.add('hidden');
+            document.getElementById('game-screen').classList.remove('hidden');
+            document.getElementById('header-game-info').classList.remove('hidden');
+
+            startRound();
+        }
+
+        function startRound() {
+            // Eliminar jugadores que no pueden cubrir la apuesta mínima
+            state.players.forEach(p => {
+                p.bet = 0;
+                p.hand = [];
+                p.roundResult = null;
+                p.roundDelta = 0;
+                if (p.balance < MIN_BET) {
+                    p.eliminated = true;
+                    p.statusText = 'Eliminado';
+                } else {
+                    p.statusText = 'Esperando apuesta';
+                }
+            });
+
+            // Verificar si quedan jugadores activos
+            const activePlayers = state.players.filter(p => !p.eliminated);
+            if (activePlayers.length <= 1 && state.players.length > 1) {
+                endGame(activePlayers.length === 1
+                    ? `¡${activePlayers[0].name} es el último jugador con fondos!`
+                    : 'Todos los jugadores se han quedado sin fondos.');
+                return;
+            }
+            if (activePlayers.length === 0) {
+                endGame('Todos los jugadores se han quedado sin fondos.');
+                return;
+            }
+
+            state.dealer.hand = [];
+            state.hideDealerHoleCard = true;
+            state.phase = 'betting';
+
+            document.getElementById('round-counter').textContent = `${state.currentRound} / ${state.maxRounds}`;
+            document.getElementById('dealer-cards').innerHTML = `<div class="text-emerald-200/60 text-sm italic">Esperando apuestas de los jugadores...</div>`;
+            document.getElementById('dealer-score').textContent = '0';
+            document.getElementById('dealer-status').textContent = '';
+
+            // Encontrar primer jugador activo
+            state.currentPlayerIndex = state.players.findIndex(p => !p.eliminated);
+            showBettingTurn();
+        }
+
+        // --- Fase de Apuestas ---
+        function showBettingTurn() {
+            const player = state.players[state.currentPlayerIndex];
+
+            updatePhaseUI('betting', 'Apuestas', `Turno de apuesta: ${player.name}`);
+            renderScoreboard();
+
+            document.getElementById('bet-player-name').textContent = player.name;
+            document.getElementById('bet-player-balance').textContent = player.balance;
+
+            const betInput = document.getElementById('bet-input');
+            const betSlider = document.getElementById('bet-slider');
+
+            betInput.min = MIN_BET;
+            betInput.max = player.balance;
+            betInput.value = MIN_BET;
+
+            betSlider.min = MIN_BET;
+            betSlider.max = player.balance;
+            betSlider.value = MIN_BET;
+
+            document.getElementById('btn-bet-10').disabled = player.balance < 10;
+            document.getElementById('btn-bet-25').disabled = player.balance < 25;
+        }
+
+        function setQuickBet(amount) {
+            const player = state.players[state.currentPlayerIndex];
+            const val = amount === 'all' ? player.balance : Math.min(amount, player.balance);
+            document.getElementById('bet-input').value = val;
+            document.getElementById('bet-slider').value = val;
+        }
+
+        function confirmBet() {
+            const player = state.players[state.currentPlayerIndex];
+            let bet = parseInt(document.getElementById('bet-input').value, 10);
+
+            if (isNaN(bet) || bet < MIN_BET) bet = MIN_BET;
+            if (bet > player.balance) bet = player.balance;
+
+            player.bet = bet;
+            player.balance -= bet;
+            player.statusText = 'Listo';
+
+            // Pasar al siguiente jugador activo que aún no haya apostado
+            let nextIdx = -1;
+            for (let i = state.currentPlayerIndex + 1; i < state.players.length; i++) {
+                if (!state.players[i].eliminated) {
+                    nextIdx = i;
+                    break;
+                }
+            }
+
+            if (nextIdx !== -1) {
+                state.currentPlayerIndex = nextIdx;
+                showBettingTurn();
+            } else {
+                dealInitialCards();
+            }
+        }
+
+        // --- Reparto Inicial ---
+        function dealInitialCards() {
+            state.phase = 'playing';
+            state.hideDealerHoleCard = true;
+
+            // 2 cartas a cada jugador activo
+            state.players.forEach(p => {
+                if (!p.eliminated) {
+                    p.hand = [drawCard(), drawCard()];
+                }
+            });
+
+            // 2 cartas a la banca
+            state.dealer.hand = [drawCard(), drawCard()];
+            renderDealer();
+
+            // Primer jugador activo
+            state.currentPlayerIndex = state.players.findIndex(p => !p.eliminated);
+            showPlayerTurn();
+        }
+
+        function renderDealer() {
+            const container = document.getElementById('dealer-cards');
+            const scoreEl = document.getElementById('dealer-score');
+
+            if (state.dealer.hand.length === 0) return;
+
+            let html = '';
+            state.dealer.hand.forEach((card, idx) => {
+                const isHidden = state.hideDealerHoleCard && idx === 1;
+                html += createCardHTML(card, isHidden);
+            });
+            container.innerHTML = html;
+
+            if (state.hideDealerHoleCard) {
+                const visibleScore = calculateHandScore([state.dealer.hand[0]]);
+                scoreEl.textContent = `${visibleScore} + ?`;
+            } else {
+                scoreEl.textContent = calculateHandScore(state.dealer.hand);
+            }
+        }
+
+        // --- Fase de Juego (Turnos de Jugadores) ---
+        function showPlayerTurn() {
+            const player = state.players[state.currentPlayerIndex];
+            const score = calculateHandScore(player.hand);
+
+            updatePhaseUI('playing', 'Jugando', `Turno de ${player.name}`);
+            renderScoreboard();
+
+            document.getElementById('active-player-title').textContent = player.name;
+            document.getElementById('active-player-bet').textContent = player.bet;
+            document.getElementById('active-player-balance').textContent = player.balance;
+            document.getElementById('active-player-score').textContent = score;
+            document.getElementById('active-player-cards').innerHTML = player.hand.map(c => createCardHTML(c)).join('');
+
+            const msgEl = document.getElementById('active-player-message');
+            const btnHit = document.getElementById('btn-hit');
+            const btnStand = document.getElementById('btn-stand');
+            const btnDouble = document.getElementById('btn-double');
+
+            // Si tiene Blackjack natural
+            if (isBlackjack(player.hand)) {
+                msgEl.textContent = '¡BLACKJACK NATURAL! 🎉';
+                msgEl.className = 'text-center text-base font-bold min-h-[22px] text-yellow-300';
+                btnHit.disabled = true;
+                btnStand.disabled = true;
+                btnDouble.disabled = true;
+                player.statusText = 'Blackjack!';
+                renderScoreboard();
+                setTimeout(advanceToNextPlayer, 1300);
+                return;
+            }
+
+            // Si se pasó de 21
+            if (score > 21) {
+                msgEl.textContent = '¡Te pasaste de 21! 💥';
+                msgEl.className = 'text-center text-base font-bold min-h-[22px] text-red-400';
+                btnHit.disabled = true;
+                btnStand.disabled = true;
+                btnDouble.disabled = true;
+                player.statusText = 'Se pasó';
+                renderScoreboard();
+                setTimeout(advanceToNextPlayer, 1200);
+                return;
+            }
+
+            // Turno normal
+            msgEl.textContent = '';
+            btnHit.disabled = false;
+            btnStand.disabled = false;
+            // Doblar solo en las 2 primeras cartas y con saldo suficiente
+            btnDouble.disabled = !(player.hand.length === 2 && player.balance >= player.bet);
+        }
+
+        function playerHit() {
+            const player = state.players[state.currentPlayerIndex];
+            player.hand.push(drawCard());
+            showPlayerTurn();
+        }
+
+        function playerStand() {
+            const player = state.players[state.currentPlayerIndex];
+            player.statusText = `Plantado (${calculateHandScore(player.hand)})`;
+            advanceToNextPlayer();
+        }
+
+        function playerDouble() {
+            const player = state.players[state.currentPlayerIndex];
+            if (player.balance < player.bet || player.hand.length !== 2) return;
+
+            player.balance -= player.bet;
+            player.bet *= 2;
+            player.hand.push(drawCard());
+
+            const score = calculateHandScore(player.hand);
+            document.getElementById('active-player-bet').textContent = player.bet;
+            document.getElementById('active-player-balance').textContent = player.balance;
+            document.getElementById('active-player-score').textContent = score;
+            document.getElementById('active-player-cards').innerHTML = player.hand.map(c => createCardHTML(c)).join('');
+
+            document.getElementById('btn-hit').disabled = true;
+            document.getElementById('btn-stand').disabled = true;
+            document.getElementById('btn-double').disabled = true;
+
+            const msgEl = document.getElementById('active-player-message');
+            if (score > 21) {
+                msgEl.textContent = '¡Doblaste y te pasaste de 21! 💥';
+                msgEl.className = 'text-center text-base font-bold min-h-[22px] text-red-400';
+                player.statusText = 'Se pasó';
+            } else {
+                msgEl.textContent = `Doblaste apuesta. Te plantas con ${score}.`;
+                msgEl.className = 'text-center text-base font-bold min-h-[22px] text-yellow-200';
+                player.statusText = `Plantado (${score})`;
+            }
+            renderScoreboard();
+            setTimeout(advanceToNextPlayer, 1300);
+        }
+
+        function advanceToNextPlayer() {
+            let nextIdx = -1;
+            for (let i = state.currentPlayerIndex + 1; i < state.players.length; i++) {
+                if (!state.players[i].eliminated) {
+                    nextIdx = i;
+                    break;
+                }
+            }
+
+            if (nextIdx !== -1) {
+                state.currentPlayerIndex = nextIdx;
+                showPlayerTurn();
+            } else {
+                playDealerTurn();
+            }
+        }
+
+        // --- Turno de la Banca (Crupier) ---
+        function playDealerTurn() {
+            state.phase = 'dealer';
+            state.hideDealerHoleCard = false;
+            updatePhaseUI('playing', 'Crupier', 'Turno de la Banca (Crupier)');
+            document.getElementById('action-buttons').classList.add('opacity-40', 'pointer-events-none');
+            renderDealer();
+
+            const statusEl = document.getElementById('dealer-status');
+            statusEl.textContent = 'La banca revela su carta oculta...';
+
+            const dealerStep = () => {
+                const score = calculateHandScore(state.dealer.hand);
+                if (score < 17) {
+                    statusEl.textContent = `La banca tiene ${score} y pide carta...`;
+                    state.dealer.hand.push(drawCard());
+                    renderDealer();
+                    setTimeout(dealerStep, 900);
+                } else {
+                    if (score > 21) {
+                        statusEl.textContent = `¡La banca se pasó con ${score}!`;
+                    } else if (isBlackjack(state.dealer.hand)) {
+                        statusEl.textContent = '¡La banca tiene Blackjack!';
+                    } else {
+                        statusEl.textContent = `La banca se planta con ${score}.`;
+                    }
+                    setTimeout(resolveRound, 1000);
+                }
+            };
+
+            setTimeout(dealerStep, 900);
+        }
+
+        // --- Resolución de la Ronda ---
+        function resolveRound() {
+            state.phase = 'results';
+            document.getElementById('action-buttons').classList.remove('opacity-40', 'pointer-events-none');
+
+            const dealerScore = calculateHandScore(state.dealer.hand);
+            const dealerBJ = isBlackjack(state.dealer.hand);
+            const resultsList = document.getElementById('round-results-list');
+            resultsList.innerHTML = '';
+
+            state.players.forEach(p => {
+                if (p.eliminated) return;
+
+                const pScore = calculateHandScore(p.hand);
+                const pBJ = isBlackjack(p.hand);
+                let payout = 0;
+                let badgeClass = '';
+                let label = '';
+
+                if (pScore > 21) {
+                    payout = 0;
+                    p.roundDelta = -p.bet;
+                    label = 'Te pasaste';
+                    badgeClass = 'bg-red-900/70 text-red-200 border-red-500/40';
+                } else if (pBJ && !dealerBJ) {
+                    // Blackjack natural paga 3:2 (ganancia = apuesta * 1.5, devolución = apuesta + ganancia)
+                    const profit = Math.floor(p.bet * 1.5);
+                    payout = p.bet + profit;
+                    p.roundDelta = profit;
+                    label = '¡Blackjack! (3:2)';
+                    badgeClass = 'bg-yellow-600/40 text-yellow-200 border-yellow-400/60';
+                } else if (dealerBJ && !pBJ) {
+                    payout = 0;
+                    p.roundDelta = -p.bet;
+                    label = 'Perdiste (Banca BJ)';
+                    badgeClass = 'bg-red-900/70 text-red-200 border-red-500/40';
+                } else if (dealerScore > 21 || pScore > dealerScore) {
+                    payout = p.bet * 2;
+                    p.roundDelta = p.bet;
+                    label = '¡Ganaste!';
+                    badgeClass = 'bg-emerald-800/80 text-emerald-100 border-emerald-400/50';
+                } else if (pScore === dealerScore) {
+                    payout = p.bet;
+                    p.roundDelta = 0;
+                    label = 'Empate';
+                    badgeClass = 'bg-slate-700/80 text-slate-100 border-slate-400/40';
+                } else {
+                    payout = 0;
+                    p.roundDelta = -p.bet;
+                    label = 'Perdiste';
+                    badgeClass = 'bg-red-900/70 text-red-200 border-red-500/40';
+                }
+
+                p.balance += payout;
+                p.roundResult = label;
+                p.statusText = p.balance < MIN_BET ? 'Eliminado' : label;
+                if (p.balance < MIN_BET) {
+                    p.eliminated = true;
+                }
+
+                const deltaText = p.roundDelta > 0
+                    ? `<span class="text-emerald-300 font-bold">+$${p.roundDelta}</span>`
+                    : p.roundDelta < 0
+                        ? `<span class="text-red-300 font-bold">-$${Math.abs(p.roundDelta)}</span>`
+                        : `<span class="text-slate-300 font-bold">$0</span>`;
+
+                const elimTag = p.eliminated
+                    ? `<span class="text-[10px] uppercase font-bold px-2 py-0.5 rounded bg-red-600 text-white ml-2">Eliminado</span>`
+                    : '';
+
+                resultsList.innerHTML += `
+                    <div class="bg-black/40 rounded-xl p-3.5 border border-yellow-600/30 flex flex-col justify-between gap-2">
+                        <div class="flex items-center justify-between">
+                            <span class="font-bold text-white">${p.name} ${elimTag}</span>
+                            <span class="text-xs px-2.5 py-0.5 rounded-full border ${badgeClass} font-semibold">${label}</span>
+                        </div>
+                        <div class="flex items-center justify-between text-xs text-emerald-200/80">
+                            <span>Mano: <strong class="text-white">${pScore} pts</strong> (Apuesta: $${p.bet})</span>
+                            <span>${deltaText}</span>
+                        </div>
+                        <div class="text-right text-xs text-yellow-300 font-semibold border-t border-emerald-800/60 pt-1.5">
+                            Nuevo Saldo: $${p.balance}
+                        </div>
+                    </div>
+                `;
+            });
+
+            document.getElementById('results-round-num').textContent = state.currentRound;
+            const remainingActive = state.players.filter(p => !p.eliminated).length;
+            const btnNext = document.getElementById('btn-next-round');
+
+            if (state.currentRound >= state.maxRounds || (remainingActive <= 1 && state.players.length > 1) || remainingActive === 0) {
+                btnNext.innerHTML = 'Ver Podio Final <i class="fa-solid fa-trophy ml-1.5"></i>';
+            } else {
+                btnNext.innerHTML = 'Siguiente Ronda <i class="fa-solid fa-arrow-right ml-1.5"></i>';
+            }
+
+            updatePhaseUI('results', 'Resultados', `Fin de la Ronda ${state.currentRound}`);
+            renderScoreboard();
+        }
+
+        function nextRound() {
+            const remainingActive = state.players.filter(p => !p.eliminated);
+
+            if (remainingActive.length === 0) {
+                endGame('Todos los jugadores se han quedado sin fondos.');
+                return;
+            }
+            if (remainingActive.length === 1 && state.players.length > 1) {
+                endGame(`¡${remainingActive[0].name} es el último jugador en pie con fondos!`);
+                return;
+            }
+            if (state.currentRound >= state.maxRounds) {
+                endGame(`Se han completado las ${state.maxRounds} rondas configuradas.`);
+                return;
+            }
+
+            state.currentRound++;
+            startRound();
+        }
+
+        // --- Fin de Partida y Podio ---
+        function endGame(reason) {
+            state.phase = 'gameover';
+            document.getElementById('game-screen').classList.add('hidden');
+            document.getElementById('gameover-screen').classList.remove('hidden');
+
+            const iconEl = document.getElementById('gameover-icon');
+            const titleEl = document.getElementById('gameover-title');
+            const reasonEl = document.getElementById('gameover-reason');
+            const labelEl = document.getElementById('winner-label');
+
+            // Ordenar por saldo descendente
+            const sorted = [...state.players].sort((a, b) => b.balance - a.balance);
+            const topScore = sorted[0].balance;
+            const winners = sorted.filter(p => p.balance === topScore);
+
+            if (state.players.length === 1) {
+                const solo = state.players[0];
+                if (solo.balance >= MIN_BET) {
+                    iconEl.className = 'fa-solid fa-trophy text-4xl sm:text-5xl text-yellow-400 drop-shadow-[0_0_15px_rgba(250,204,21,0.6)]';
+                    titleEl.textContent = '¡VICTORIA!';
+                    titleEl.className = 'font-casino text-2xl sm:text-3xl font-bold text-yellow-400 mb-1';
+                    reasonEl.textContent = `¡Sobreviviste a las ${state.maxRounds} rondas con fondos!`;
+                    labelEl.textContent = 'Resultado Final';
+                } else {
+                    iconEl.className = 'fa-solid fa-face-sad-tear text-4xl sm:text-5xl text-red-400';
+                    titleEl.textContent = '¡Derrota!';
+                    titleEl.className = 'font-casino text-2xl sm:text-3xl font-bold text-red-400 mb-1';
+                    reasonEl.textContent = 'Te quedaste sin suficiente dinero para seguir apostando.';
+                    labelEl.textContent = 'Saldo Final';
+                }
+                document.getElementById('winner-name').textContent = solo.name;
+                document.getElementById('winner-money').textContent = `$${solo.balance}`;
+            } else {
+                iconEl.className = 'fa-solid fa-trophy text-4xl sm:text-5xl text-yellow-400 drop-shadow-[0_0_15px_rgba(250,204,21,0.6)]';
+                titleEl.textContent = '¡Fin de la Partida!';
+                titleEl.className = 'font-casino text-2xl sm:text-3xl font-bold text-yellow-400 mb-1';
+                reasonEl.textContent = reason;
+                labelEl.textContent = 'Campeón de la Mesa';
+
+                if (winners.length === 1) {
+                    document.getElementById('winner-name').textContent = winners[0].name;
+                } else {
+                    document.getElementById('winner-name').textContent = `Empate: ${winners.map(w => w.name).join(' y ')}`;
+                }
+                document.getElementById('winner-money').textContent = `$${topScore}`;
+            }
+
+            const leaderboard = document.getElementById('final-leaderboard');
+            leaderboard.innerHTML = sorted.map((p, idx) => {
+                const medal = idx === 0 ? '🥇' : idx === 1 ? '🥈' : idx === 2 ? '🥉' : `${idx + 1}.`;
+                const statusBadge = p.eliminated
+                    ? `<span class="text-[10px] uppercase bg-red-800/80 text-red-100 px-2 py-0.5 rounded-full">Eliminado</span>`
+                    : `<span class="text-[10px] uppercase bg-emerald-800/80 text-emerald-100 px-2 py-0.5 rounded-full">Activo</span>`;
+
+                return `
+                    <div class="flex items-center justify-between bg-black/40 px-3.5 py-2.5 rounded-xl border ${idx === 0 ? 'border-yellow-400/70' : 'border-emerald-800/60'}">
+                        <div class="flex items-center gap-2.5">
+                            <span class="text-lg w-6 text-center">${medal}</span>
+                            <div>
+                                <p class="font-bold text-white text-sm leading-tight">${p.name}</p>
+                                <div class="mt-0.5">${statusBadge}</div>
+                            </div>
+                        </div>
+                        <span class="text-lg font-bold ${p.balance > 0 ? 'text-yellow-400' : 'text-red-400'}">$${p.balance}</span>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        // --- Utilidades de UI ---
+        function updatePhaseUI(panelName, badgeText, bannerText) {
+            document.getElementById('betting-panel').classList.toggle('hidden', panelName !== 'betting');
+            document.getElementById('playing-panel').classList.toggle('hidden', panelName !== 'playing');
+            document.getElementById('results-panel').classList.toggle('hidden', panelName !== 'results');
+
+            document.getElementById('phase-badge').textContent = badgeText;
+            document.getElementById('turn-banner-text').textContent = bannerText;
+        }
+
+        function renderScoreboard() {
+            const container = document.getElementById('players-scoreboard');
+            container.innerHTML = state.players.map((p, idx) => {
+                const isActiveTurn = (state.phase === 'betting' || state.phase === 'playing') && idx === state.currentPlayerIndex && !p.eliminated;
+                const glowClass = isActiveTurn ? 'active-turn-glow bg-emerald-900/60' : 'bg-black/35 border-emerald-800/60';
+                const elimClass = p.eliminated ? 'opacity-50 grayscale' : '';
+
+                const statusColor = p.eliminated ? 'text-red-400' : isActiveTurn ? 'text-yellow-300' : 'text-emerald-300/80';
+
+                return `
+                    <div class="rounded-xl p-3 border transition-all ${glowClass} ${elimClass}">
+                        <div class="flex items-center justify-between gap-2">
+                            <div class="flex items-center gap-2 min-w-0">
+                                ${isActiveTurn ? '<span class="w-2 h-2 rounded-full bg-yellow-400 flex-shrink-0"></span>' : ''}
+                                <span class="font-bold text-white truncate text-sm">${p.name}</span>
+                            </div>
+                            <span class="font-bold text-yellow-400 text-sm">$${p.balance}</span>
+                        </div>
+                        <div class="flex items-center justify-between mt-1.5 text-[11px]">
+                            <span class="${statusColor} font-medium truncate">${p.statusText}</span>
+                            <span class="text-emerald-200/70">Apuesta: <strong class="text-white">$${p.bet}</strong></span>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function confirmReset() {
+            document.getElementById('confirm-modal').classList.remove('hidden');
+        }
+
+        function closeConfirmModal() {
+            document.getElementById('confirm-modal').classList.add('hidden');
+        }
+
+        function resetToSetup() {
+            closeConfirmModal();
+            document.getElementById('game-screen').classList.add('hidden');
+            document.getElementById('gameover-screen').classList.add('hidden');
+            document.getElementById('header-game-info').classList.add('hidden');
+            document.getElementById('setup-screen').classList.remove('hidden');
+        }
+    </script>
+</body>
+</html>
