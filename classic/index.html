@@ -1,0 +1,100 @@
+<!DOCTYPE html PUBLIC"-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd">
+<html xmlns="http://www.w3.org/1999/xhtml">
+<head>
+<meta http-equiv="content-type" content="text/html; charset=utf-8" />
+ <title>BINGO !!</title>
+ <script type="text/javascript">
+  var userLang = navigator.language || navigator.userLanguage; 
+  idioma = userLang.slice(0,2);
+  if( idioma == "es" )
+    textos = ["Elija tipo de cartón","Bingo de 90 bolas","Bingo de 75 bolas","Cartón simple", "Tira de 3 cartones", "Tira de 3 cartones - Todos los números","Tira de 3 cartones - números aleatorios","Hoja con 2 tiras de 3 cartones"];
+  else
+    textos = ["Select Bingo card type","90 ball Bingo","75 ball Bingo","Single card", "3 card sheet", "3 card sheet - All numbers","3 card sheet - Random numbers","6 card sheet"]; 
+	
+function set_texts() {
+ box = document.getElementById( "t0");
+ box.innerHTML = "<center>" + textos[0] + "</center>" ;
+
+ box = document.getElementById( "t1");
+ box.innerHTML = "<b>" + textos[1] + "</b>" ;
+
+ box = document.getElementById( "t2");
+ box.innerHTML = "<br><a href='90x1.html'>" + textos[3] + "</a><br><br>" ;
+
+ box = document.getElementById( "t3");
+ box.innerHTML = "<br><a href='90x3.html'>" + textos[4] + "</a><br><br>" ;
+
+ box = document.getElementById( "t4");
+ box.innerHTML = "<b>" + textos[2] + "</b>" ;
+
+ box = document.getElementById( "t5");
+ box.innerHTML = "<br><a href='75x1.html'>" + textos[3] + "</a><br><br>" ;
+
+ box = document.getElementById( "t6");
+ box.innerHTML = "<br><a href='75x3Full.html'>" + textos[5] + "</a><br><br>" ;
+
+ box = document.getElementById( "t7");
+ box.innerHTML = "<br><a href='75x3Rnd.html'>" + textos[6] + "</a><br><br>" ;
+ 
+ box = document.getElementById( "t8");
+ box.innerHTML = "<br><a href='75x6.html'>" + textos[7] + "</a><br><br>" ;
+}	
+ </script>
+<style>
+p{
+  font-size: 6vW ;
+  font-weight: bold;
+  margin-top: 0px;
+  margin-bottom: 0px;
+  margin: 10px;
+}
+
+a:link {
+  font-weight: bold;
+  font-size: 3vW ;
+}
+
+table {
+  border-collapse: collapse;
+  background-color: lavender ;
+}
+table, td {
+  border: 1px solid darkblue ;
+  padding: 0px ;
+  text-align: center ;
+}
+</style>
+</head>
+<body bgcolor="#A0A0A0">
+<p id="t0"></p><hr>
+<table width="98%" border="1" align="center">
+ <tr>
+  <td style="color: white; background-color: darkblue ; font-size: 4vW ;" width="20%" align="Center" id="t1"><B> Bingo 90 bolas </B> </td>
+ </tr>
+ <tr>
+  <td id="t2"><br><a href="90x1.html">Carton simple</a><br><br> </td>
+ </tr>
+ <tr>
+  <td id="t3"><br><a href="90x3.html">Tira de 3 cartones</a><br><br> </td>
+ </tr>
+ <tr>
+  <td style="color: white; background-color: darkblue ; font-size: 4vW ;" width="20%" align="Center" id="t4"><B> Bingo de 75 bolas </B> </td>
+ </tr>
+ <tr>
+  <td id="t5"><br><a href="75x1.html">Carton simple</a><br><br> </td>
+ </tr>
+ <tr>
+  <td id="t6"><br><a href="75x3Full.html">Tira de 3 cartones - Todos los numeros</a><br><br> </td>
+ </tr>
+ <tr>
+  <td id="t7"><br><a href="75x3Rnd.html">Tira de 3 cartones - Numeros aleatorios</a><br><br> </td>
+ </tr>
+ <tr>
+  <td id="t8"><br><a href="75x6.html">Hoja de 6 cartones</a><br><br> </td>
+ </tr>
+ </table>
+</body>
+<script type="text/javascript">
+ set_texts() ;  
+</script>
+</html>

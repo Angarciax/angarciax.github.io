@@ -1,0 +1,374 @@
+<!DOCTYPE html PUBLIC"-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd">
+<html xmlns="http://www.w3.org/1999/xhtml">
+<head>
+<meta http-equiv="content-type" content="text/html; charset=utf-8" />
+ <title>Carton de BINGO</title>
+<script>
+var empezado = false ;
+var estado  = [0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0] ;
+var numeros = [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0] ;
+// B  I  N  G  O
+// 0  1  2  3  4
+// 5  6  7  8  9
+//10 11 12 13 14
+//15 16 17 18 19
+//20 21 22 23 24
+
+function CreaCarton() {
+ CartonValido = false ;
+  for( i = 0 ; i < 75 ; i++ ) {
+      estado[i]  = 1 ;
+	  if ( i % 5 == 0 ) { minim = 1 ; maxim = 15 ; }
+	  else if ( i % 5 == 1 ) { minim = 16 ; maxim = 30 ; }
+	  else if ( i % 5 == 2 ) { minim = 31 ; maxim = 45 ; }
+	  else if ( i % 5 == 3 ) { minim = 46 ; maxim = 60 ; }
+	  else if ( i % 5 == 4 ) { minim = 61 ; maxim = 75 ; }
+	  valenum = false
+	  while ( ! valenum ){
+	        numeros[i] = Math.floor(Math.random() * (maxim - minim + 1) ) + minim ;
+			valenum = true
+			for( p = 0 ; p < i ; p++ )
+			  if( numeros[p] == numeros[i] ) valenum = false ;
+			}
+    }
+	estado[12] = 1 ;
+	numeros[12] = 0 ; // El del centro vacio.
+	estado[37] = 1 ;
+	numeros[37] = 0 ; // El del centro vacio.
+	estado[62] = 1 ;
+	numeros[62] = 0 ; // El del centro vacio.
+  // EN BINGO AMERICANO NO SE ORDENAN LOS NUMEROS EN LAS COLUMNAS
+  return ;
+ }
+
+function PonCarton() {
+ if ( empezado ){
+   if( ! confirm(" ¿ Está seguro de querer un nuevo cartón ? (Perderá las marcas actuales y si la partida ha empezado los numeros atrasados podria no marcarlos)" ) )
+    return ;
+ }
+ empezado = true ;
+ CreaCarton() ;
+ for(j = 1 ; j <= 75 ;j++ ) {
+   if( j != 13 && j != 38 && j != 63 ) {
+    cajaDocID = document.getElementById( "p" + j.toString());
+    cajaDocID.innerHTML = "<p style='color:blue;'>"+ numeros[j-1] + "</p>";
+   }
+ }
+ return false ;
+}
+
+function cambiaEstado(boxID) {
+ estado[boxID-1] = -estado[boxID-1] ;
+ box = document.getElementById( "p" + boxID.toString());
+ if( numeros[boxID-1] > 0 )
+   if( estado[boxID-1] == 1 )
+     box.innerHTML = "<p style='color:blue;'>"+ numeros[boxID-1] + "</p>";
+   else
+     box.innerHTML = "<p style='background-image: url(fondomark.gif); background-position: center ; background-size:100% 100% ; color:darkgrey;'>"+ numeros[boxID-1] + "</p>";
+}
+</script>
+<style>
+p{
+  font-size: 6vW ;
+  font-weight: bold;
+  margin-top: 0px;
+  margin-bottom: 0px;
+}
+
+table {
+  border-collapse: collapse;
+  background-color: lavender ;
+}
+table, td {
+  border: 1px solid darkblue ;
+  padding: 0px ;
+  text-align: center ;
+}
+</style>
+</head>
+<body>
+<center>
+<table width="90%" border="1" align="center">
+ <tr>
+  <td colspan="5"><button onclick="PonCarton()" style="font-size : 4vW;">Pide cart&oacute;n</button></td>
+ </tr>
+ <tr>
+  <td style="color: white; background-color: darkblue ; font-size: 4vW ;" width="20%" align="Center"><B> B </B> </td>
+  <td style="color: white; background-color: darkblue ; font-size: 4vW ;" width="20%" align="Center"><B> I </B> </td>
+  <td style="color: white; background-color: darkblue ; font-size: 4vW ;" width="20%" align="Center"><B> N </B> </td>
+  <td style="color: white; background-color: darkblue ; font-size: 4vW ;" width="20%" align="Center"><B> G </B> </td>
+  <td style="color: white; background-color: darkblue ; font-size: 4vW ;" width="20%" align="Center"><B> O </B> </td>
+ </tr>
+ <tr>
+  <td width="20%" id="p1" onclick="cambiaEstado(1)">
+     <img src="bombo.gif">
+  </td>
+  <td width="20%" id="p2" onclick="cambiaEstado(2)">
+     <img src="bombo.gif">
+  </td>
+  <td width="20%" id="p3" onclick="cambiaEstado(3)">
+     <img src="bombo.gif">
+  </td>
+  <td width="20%" id="p4" onclick="cambiaEstado(4)">
+    <img src="bombo.gif">
+  </td>
+  <td width="20%" id="p5" onclick="cambiaEstado(5)">
+     <img src="bombo.gif">
+  </td>
+ </tr>
+ <tr>
+  <td width="20%" id="p6" onclick="cambiaEstado(6)">
+     <img src="bombo.gif">
+  </td>
+  <td width="20%" id="p7" onclick="cambiaEstado(7)">
+     <img src="bombo.gif">
+  </td>
+  <td width="20%" id="p8" onclick="cambiaEstado(8)">
+     <img src="bombo.gif">
+  </td>
+  <td width="20%" id="p9" onclick="cambiaEstado(9)">
+     <img src="bombo.gif">
+  </td>
+  <td width="20%" id="p10" onclick="cambiaEstado(10)">
+     <img src="bombo.gif">
+  </td>
+ </tr>
+ <tr>
+  <td width="20%" id="p11" onclick="cambiaEstado(11)">
+     <img src="bombo.gif">
+  </td>
+  <td width="20%" id="p12" onclick="cambiaEstado(12)">
+     <img src="bombo.gif">
+  </td>
+  <td width="20%" align = "Center" style='background-image: url(fondomark.gif); background-position: center ; background-size:100% 100% ;'>
+     <img src="bombo.gif">
+  </td>
+  <td width="20%" id="p14" onclick="cambiaEstado(14)">
+     <img src="bombo.gif">
+  </td>
+  <td width="20%" id="p15" onclick="cambiaEstado(15)">
+     <img src="bombo.gif">
+  </td>
+ </tr>
+ <tr>
+  <td width="20%" id="p16" onclick="cambiaEstado(16)">
+     <img src="bombo.gif">
+  </td>
+  <td width="20%" id="p17" onclick="cambiaEstado(17)">
+     <img src="bombo.gif">
+  </td>
+  <td width="20%" id="p18" onclick="cambiaEstado(18)">
+     <img src="bombo.gif">
+  </td>
+  <td width="20%" id="p19" onclick="cambiaEstado(19)">
+     <img src="bombo.gif">
+  </td>
+  <td width="20%" id="p20" onclick="cambiaEstado(20)">
+     <img src="bombo.gif">
+  </td>
+ </tr>
+ <tr>
+  <td width="20%" id="p21" onclick="cambiaEstado(21)">
+     <img src="bombo.gif">
+  </td>
+  <td width="20%" id="p22" onclick="cambiaEstado(22)">
+     <img src="bombo.gif">
+  </td>
+  <td width="20%" id="p23" onclick="cambiaEstado(23)">
+     <img src="bombo.gif">
+  </td>
+  <td width="20%" id="p24" onclick="cambiaEstado(24)">
+     <img src="bombo.gif">
+  </td>
+  <td width="20%" id="p25" onclick="cambiaEstado(25)">
+     <img src="bombo.gif">
+  </td>
+ </tr>
+ <tr>
+  <td style="color: white; background-color: darkblue ; font-size: 4vW ;" width="20%" align="Center"><B> B </B> </td>
+  <td style="color: white; background-color: darkblue ; font-size: 4vW ;" width="20%" align="Center"><B> I </B> </td>
+  <td style="color: white; background-color: darkblue ; font-size: 4vW ;" width="20%" align="Center"><B> N </B> </td>
+  <td style="color: white; background-color: darkblue ; font-size: 4vW ;" width="20%" align="Center"><B> G </B> </td>
+  <td style="color: white; background-color: darkblue ; font-size: 4vW ;" width="20%" align="Center"><B> O </B> </td>
+ </tr>
+<tr>
+  <td width="20%" id="p26" onclick="cambiaEstado(26)">
+     <img src="bombo.gif">
+  </td>
+  <td width="20%" id="p27" onclick="cambiaEstado(27)">
+     <img src="bombo.gif">
+  </td>
+  <td width="20%" id="p28" onclick="cambiaEstado(28)">
+     <img src="bombo.gif">
+  </td>
+  <td width="20%" id="p29" onclick="cambiaEstado(29)">
+    <img src="bombo.gif">
+  </td>
+  <td width="20%" id="p30" onclick="cambiaEstado(30)">
+     <img src="bombo.gif">
+  </td>
+ </tr>
+ <tr>
+  <td width="20%" id="p31" onclick="cambiaEstado(31)">
+     <img src="bombo.gif">
+  </td>
+  <td width="20%" id="p32" onclick="cambiaEstado(32)">
+     <img src="bombo.gif">
+  </td>
+  <td width="20%" id="p33" onclick="cambiaEstado(33)">
+     <img src="bombo.gif">
+  </td>
+  <td width="20%" id="p34" onclick="cambiaEstado(34)">
+     <img src="bombo.gif">
+  </td>
+  <td width="20%" id="p35" onclick="cambiaEstado(35)">
+     <img src="bombo.gif">
+  </td>
+ </tr>
+ <tr>
+  <td width="20%" id="p36" onclick="cambiaEstado(36)">
+     <img src="bombo.gif">
+  </td>
+  <td width="20%" id="p37" onclick="cambiaEstado(37)">
+     <img src="bombo.gif">
+  </td>
+  <td width="20%" align = "Center" style='background-image: url(fondomark.gif); background-position: center ; background-size:100% 100% ;'>
+     <img src="bombo.gif">
+  </td>
+  <td width="20%" id="p39" onclick="cambiaEstado(39)">
+     <img src="bombo.gif">
+  </td>
+  <td width="20%" id="p40" onclick="cambiaEstado(40)">
+     <img src="bombo.gif">
+  </td>
+ </tr>
+ <tr>
+  <td width="20%" id="p41" onclick="cambiaEstado(41)">
+     <img src="bombo.gif">
+  </td>
+  <td width="20%" id="p42" onclick="cambiaEstado(42)">
+     <img src="bombo.gif">
+  </td>
+  <td width="20%" id="p43" onclick="cambiaEstado(43)">
+     <img src="bombo.gif">
+  </td>
+  <td width="20%" id="p44" onclick="cambiaEstado(44)">
+     <img src="bombo.gif">
+  </td>
+  <td width="20%" id="p45" onclick="cambiaEstado(45)">
+     <img src="bombo.gif">
+  </td>
+ </tr>
+ <tr>
+  <td width="20%" id="p46" onclick="cambiaEstado(46)">
+     <img src="bombo.gif">
+  </td>
+  <td width="20%" id="p47" onclick="cambiaEstado(47)">
+     <img src="bombo.gif">
+  </td>
+  <td width="20%" id="p48" onclick="cambiaEstado(48)">
+     <img src="bombo.gif">
+  </td>
+  <td width="20%" id="p49" onclick="cambiaEstado(49)">
+     <img src="bombo.gif">
+  </td>
+  <td width="20%" id="p50" onclick="cambiaEstado(50)">
+     <img src="bombo.gif">
+  </td>
+ </tr>
+ <tr>
+  <td style="color: white; background-color: darkblue ; font-size: 4vW ;" width="20%" align="Center"><B> B </B> </td>
+  <td style="color: white; background-color: darkblue ; font-size: 4vW ;" width="20%" align="Center"><B> I </B> </td>
+  <td style="color: white; background-color: darkblue ; font-size: 4vW ;" width="20%" align="Center"><B> N </B> </td>
+  <td style="color: white; background-color: darkblue ; font-size: 4vW ;" width="20%" align="Center"><B> G </B> </td>
+  <td style="color: white; background-color: darkblue ; font-size: 4vW ;" width="20%" align="Center"><B> O </B> </td>
+ </tr>
+ <tr>
+  <td width="20%" id="p51" onclick="cambiaEstado(51)">
+     <img src="bombo.gif">
+  </td>
+  <td width="20%" id="p52" onclick="cambiaEstado(52)">
+     <img src="bombo.gif">
+  </td>
+  <td width="20%" id="p53" onclick="cambiaEstado(53)">
+     <img src="bombo.gif">
+  </td>
+  <td width="20%" id="p54" onclick="cambiaEstado(54)">
+    <img src="bombo.gif">
+  </td>
+  <td width="20%" id="p55" onclick="cambiaEstado(55)">
+     <img src="bombo.gif">
+  </td>
+ </tr>
+ <tr>
+  <td width="20%" id="p56" onclick="cambiaEstado(56)">
+     <img src="bombo.gif">
+  </td>
+  <td width="20%" id="p57" onclick="cambiaEstado(57)">
+     <img src="bombo.gif">
+  </td>
+  <td width="20%" id="p58" onclick="cambiaEstado(58)">
+     <img src="bombo.gif">
+  </td>
+  <td width="20%" id="p59" onclick="cambiaEstado(59)">
+     <img src="bombo.gif">
+  </td>
+  <td width="20%" id="p60" onclick="cambiaEstado(60)">
+     <img src="bombo.gif">
+  </td>
+ </tr>
+ <tr>
+  <td width="20%" id="p61" onclick="cambiaEstado(61)">
+     <img src="bombo.gif">
+  </td>
+  <td width="20%" id="p62" onclick="cambiaEstado(62)">
+     <img src="bombo.gif">
+  </td>
+  <td width="20%" align = "Center" style='background-image: url(fondomark.gif); background-position: center ; background-size:100% 100% ;'>
+     <img src="bombo.gif">
+  </td>
+  <td width="20%" id="p64" onclick="cambiaEstado(64)">
+     <img src="bombo.gif">
+  </td>
+  <td width="20%" id="p65" onclick="cambiaEstado(65)">
+     <img src="bombo.gif">
+  </td>
+ </tr>
+ <tr>
+  <td width="20%" id="p66" onclick="cambiaEstado(66)">
+     <img src="bombo.gif">
+  </td>
+  <td width="20%" id="p67" onclick="cambiaEstado(67)">
+     <img src="bombo.gif">
+  </td>
+  <td width="20%" id="p68" onclick="cambiaEstado(68)">
+     <img src="bombo.gif">
+  </td>
+  <td width="20%" id="p69" onclick="cambiaEstado(69)">
+     <img src="bombo.gif">
+  </td>
+  <td width="20%" id="p70" onclick="cambiaEstado(70)">
+     <img src="bombo.gif">
+  </td>
+ </tr>
+ <tr>
+  <td width="20%" id="p71" onclick="cambiaEstado(71)">
+     <img src="bombo.gif">
+  </td>
+  <td width="20%" id="p72" onclick="cambiaEstado(72)">
+     <img src="bombo.gif">
+  </td>
+  <td width="20%" id="p73" onclick="cambiaEstado(73)">
+     <img src="bombo.gif">
+  </td>
+  <td width="20%" id="p74" onclick="cambiaEstado(74)">
+     <img src="bombo.gif">
+  </td>
+  <td width="20%" id="p75" onclick="cambiaEstado(75)">
+     <img src="bombo.gif">
+  </td>
+ </tr>
+</table>
+
+</body>
+</html>

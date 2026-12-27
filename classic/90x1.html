@@ -1,0 +1,267 @@
+<!DOCTYPE html PUBLIC"-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd">
+<html xmlns="http://www.w3.org/1999/xhtml">
+<head>
+<meta http-equiv="content-type" content="text/html; charset=utf-8" />
+ <title>Carton de BINGO</title>
+<script>
+var empezado = false ;
+var estado  = [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0] ;
+var numeros = [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0] ;
+var modelos = [
+[0,0,0,1,1,0,1,1,1,0,1,1,0,0,1,0,1,1,1,1,1,1,0,1,0,0,0],
+[0,0,0,1,1,1,1,0,1,0,1,1,1,0,0,1,1,0,1,1,0,0,0,1,0,1,1],
+[0,0,1,0,0,1,1,1,1,1,0,0,1,1,0,1,0,1,1,1,0,0,1,1,0,1,0],
+[0,0,1,0,1,1,0,1,1,1,0,1,1,0,0,1,0,1,1,1,0,1,0,1,1,0,0],
+[0,0,1,0,1,1,1,1,0,1,1,0,0,0,1,1,0,1,1,1,1,1,1,0,0,0,0],
+[0,0,1,1,0,1,0,1,1,1,1,0,0,1,0,1,1,0,1,1,0,0,1,0,1,0,1],
+[0,0,1,1,0,1,1,1,0,1,1,0,1,0,0,0,1,1,1,0,1,0,1,1,1,0,0],
+[0,0,1,1,1,0,1,0,1,1,1,0,1,1,0,0,0,1,1,0,1,0,0,1,1,1,0],
+[0,0,1,1,1,1,0,0,1,1,1,1,0,0,0,1,1,0,1,1,0,1,0,0,0,1,1],
+[0,0,1,1,1,1,1,0,0,1,1,1,1,0,0,1,0,0,1,0,0,0,1,1,0,1,1],
+[0,1,0,0,1,1,0,1,1,0,0,1,1,1,0,1,0,1,1,1,1,1,0,1,0,0,0],
+[0,1,0,0,1,1,1,1,0,0,1,1,1,0,0,0,1,1,1,0,1,1,1,1,0,0,0],
+[0,1,0,1,0,1,0,1,1,1,0,0,0,1,1,1,1,0,1,0,1,0,1,0,1,0,1],
+[0,1,0,1,0,1,1,1,0,1,0,1,0,0,1,1,0,1,0,1,1,1,1,0,0,0,1],
+[0,1,0,1,1,0,1,0,1,1,0,1,0,1,0,0,1,1,0,1,1,1,0,1,1,0,0],
+[0,1,0,1,1,1,0,0,1,1,0,1,0,1,1,1,0,0,1,1,1,0,0,0,0,1,1],
+[0,1,0,1,1,1,1,0,0,1,0,1,1,0,1,0,1,0,1,1,0,0,0,0,1,1,1],
+[0,1,1,0,0,1,0,1,1,1,1,0,0,1,1,1,0,0,1,0,1,1,0,0,1,0,1],
+[0,1,1,0,0,1,1,1,0,1,1,0,1,1,0,0,0,1,1,0,1,1,0,1,1,0,0],
+[0,1,1,0,1,0,1,0,1,1,1,1,1,0,0,1,0,0,1,0,0,1,0,1,0,1,1],
+[0,1,1,0,1,1,0,1,0,0,0,1,1,0,1,1,0,1,1,0,0,1,1,0,0,1,1],
+[0,1,1,1,0,0,0,1,1,0,1,0,1,1,1,0,0,1,1,0,1,0,1,1,1,0,0],
+[0,1,1,1,0,0,1,1,0,1,0,0,0,1,1,0,1,1,0,0,1,1,1,0,1,0,1],
+[0,1,1,1,0,1,0,1,0,1,0,0,0,1,1,1,1,0,0,1,1,1,1,0,0,0,1],
+[0,1,1,1,1,0,0,0,1,1,0,0,1,1,0,0,1,1,1,0,1,0,0,1,1,1,0],
+[0,1,1,1,1,0,1,0,0,1,0,1,0,0,1,0,1,1,1,1,0,0,1,0,1,1,0],
+[1,0,0,0,0,1,1,1,1,1,0,1,1,1,0,0,0,1,0,1,0,1,1,0,1,1,0],
+[1,0,0,0,1,1,0,1,1,1,1,0,1,0,0,1,1,0,0,1,1,0,1,1,1,0,0],
+[1,0,0,0,1,1,1,1,0,1,1,1,0,0,1,1,0,0,0,1,1,1,1,0,0,0,1],
+[1,0,0,1,0,1,0,1,1,1,1,1,1,0,0,1,0,0,0,0,1,0,1,1,1,0,1],
+[1,0,0,1,1,0,0,1,1,0,0,1,1,0,1,1,0,1,0,1,1,0,1,1,0,1,0],
+[1,0,0,1,1,0,1,1,0,0,1,0,1,0,0,1,1,1,1,0,1,0,1,1,0,0,1],
+[1,0,0,1,1,1,0,1,0,0,1,1,0,0,0,1,1,1,1,1,0,1,1,0,1,0,0],
+[1,0,1,0,0,0,1,1,1,0,1,0,1,1,1,1,0,0,1,0,0,0,1,1,0,1,1],
+[1,0,1,0,0,1,1,0,1,0,1,1,1,0,0,0,1,1,1,0,0,1,1,1,1,0,0],
+[1,0,1,0,1,0,0,1,1,0,1,1,1,1,0,0,0,1,1,0,0,1,0,1,1,1,0],
+[1,0,1,0,1,0,1,1,0,1,0,0,1,1,1,0,1,0,0,1,0,1,0,1,1,0,1],
+[1,0,1,0,1,1,0,1,0,1,1,0,0,1,0,1,0,1,0,0,1,1,0,1,1,0,1],
+[1,0,1,1,0,0,0,1,1,1,1,0,1,0,0,0,1,1,0,1,1,0,1,1,1,0,0],
+[1,0,1,1,0,0,1,1,0,1,1,1,0,1,0,0,0,1,0,1,0,1,0,1,1,1,0],
+[1,0,1,1,0,1,1,0,0,0,0,1,0,1,0,1,1,1,1,1,0,1,0,1,0,1,0],
+[1,0,1,1,1,0,0,1,0,0,1,0,0,0,1,1,1,1,1,1,0,1,1,0,1,0,0],
+[1,0,1,1,1,1,0,0,0,0,1,0,1,0,0,1,1,1,0,0,0,0,1,1,1,1,1],
+[1,1,0,0,0,1,0,1,1,0,1,0,1,1,0,1,0,1,1,0,1,0,1,1,1,0,0],
+[1,1,0,0,0,1,1,1,0,0,1,1,0,1,1,1,0,0,1,0,1,1,0,0,0,1,1],
+[1,1,0,0,1,0,1,0,1,0,1,1,1,0,1,1,0,0,1,0,0,1,0,1,0,1,1],
+[1,1,0,0,1,1,0,0,1,1,0,0,1,1,0,1,1,0,0,1,1,0,0,1,0,1,1],
+[1,1,0,0,1,1,1,0,0,1,0,1,1,0,0,0,1,1,0,1,0,0,1,1,1,1,0],
+[1,1,0,1,0,0,1,0,1,1,0,1,1,1,0,0,1,0,0,1,1,0,1,1,1,0,0],
+[1,1,0,1,0,1,0,0,1,1,1,1,0,1,0,0,0,1,0,0,1,0,1,1,1,1,0],
+[1,1,0,1,1,0,0,0,1,0,0,1,0,0,1,1,1,1,0,0,1,1,1,1,1,0,0],
+[1,1,0,1,1,0,1,0,0,0,0,1,0,1,1,0,1,1,1,1,1,0,0,0,1,0,1],
+[1,1,1,0,0,0,0,1,1,0,0,1,1,1,1,0,0,1,0,1,0,1,0,1,1,1,0],
+[1,1,1,0,0,0,1,1,0,0,1,0,0,1,1,1,0,1,1,0,0,1,1,0,0,1,1],
+[1,1,1,0,0,1,0,1,0,0,1,0,1,1,0,1,0,1,1,0,1,1,0,0,1,0,1],
+[1,1,1,0,1,0,0,0,1,0,1,1,1,0,0,1,1,0,1,0,0,0,0,1,1,1,1],
+[1,1,1,0,1,0,1,0,0,1,0,0,1,0,0,1,1,1,0,1,1,1,1,1,0,0,0],
+[1,1,1,1,0,0,0,0,1,1,0,0,1,1,1,0,0,1,0,1,1,0,1,0,1,1,0],
+[1,1,1,1,0,0,1,0,0,1,0,1,0,1,1,1,0,0,0,1,0,1,0,1,0,1,1],
+[1,1,1,1,1,0,0,0,0,1,1,0,0,1,1,1,0,0,0,0,1,1,0,1,0,1,1]
+] ;
+
+function CreaCarton() {
+ nModel = Math.floor((Math.random() * modelos.length) );
+ CartonValido = false ;
+ while ( ! CartonValido ) {
+  for( i = 0 ; i < 27 ; i++ ) {
+    estado[i]  = modelos[nModel][i] ;
+    numeros[i] = modelos[nModel][i] ;
+    if( numeros[i] > 0 ) {
+	  if ( i== 0 || i == 9 || i == 18 ) { minim = 1 ; maxim = 9 ; }
+	  else if ( i== 1 || i == 10 || i == 19 ) { minim = 10 ; maxim = 19 ; }
+	  else if ( i== 2 || i == 11 || i == 20 ) { minim = 20 ; maxim = 29 ; }
+	  else if ( i== 3 || i == 12 || i == 21 ) { minim = 30 ; maxim = 39 ; }
+	  else if ( i== 4 || i == 13 || i == 22 ) { minim = 40 ; maxim = 49 ; }
+	  else if ( i== 5 || i == 14 || i == 23 ) { minim = 50 ; maxim = 59 ; }
+	  else if ( i== 6 || i == 15 || i == 24 ) { minim = 60 ; maxim = 69 ; }
+	  else if ( i== 7 || i == 16 || i == 25 ) { minim = 70 ; maxim = 79 ; }
+	  else if ( i== 8 || i == 17 || i == 26 ) { minim = 80 ; maxim = 90 ; }
+      numeros[i] = Math.floor(Math.random() * (maxim - minim + 1) ) + minim ;
+	}
+    }
+  // Ver si estan repes
+  CartonValido = true
+  for( j=1 ; j<27 ; j++ )
+    for( i = 0 ; i < j ; i++ )
+	  if( numeros[j] > 0 && numeros[j] == numeros[i] ) CartonValido = false ;
+  // ORDENAR LOS NUMEROS EN LAS COLUMNAS
+  for( j=0 ; j<9 ; j++ ) { // Recorro todas las columnas
+    c1 = -1 ;
+	c2 = -1 ;
+    if( numeros[j] > 0 && numeros[j+9] > 0 ) { // Mirar si hay dos numeros en las 3 posibles celdas 
+	  c1 = j ;
+	  c2 = j+9 ;
+	}
+	if( numeros[j] > 0 && numeros[j+18] > 0 ) {
+	  c1 = j ;
+	  c2 = j + 18 ;
+	}
+	if( numeros[j+9] > 0 && numeros[j+18] > 0 ) {
+	  c1 = j+9 ;
+	  c2= j+18 ;
+	}
+	if( c1 > -1 ) { // Si habia 2 numeros en la columna, ordernarlos
+	   if( numeros[c2] < numeros[c1] ) { // Si estaban desordenados, cambiarlos.
+	     tmp = numeros[c1];
+		 numeros[c1] = numeros[c2] ;
+		 numeros[c2] = tmp ;
+	   }
+	}
+  }
+ }
+ return ;
+}
+
+function PonCarton() {
+ if ( empezado ){
+   if( ! confirm(" ¿ Está seguro de querer un nuevo cartón ? (Perderá las marcas actuales y si la partida ha empezado los numeros atrasados podria no marcarlos)" ) )
+    return ;
+ }
+ empezado = true ;
+ CreaCarton() ;
+ for(j = 1 ; j <= 27 ;j++ ) {
+   cajaDocID = document.getElementById( "p" + j.toString());
+   if( numeros[j-1] == 0 ) // Vacia
+     cajaDocID.innerHTML = "<img src='bombo.gif'>";
+   else // Numero
+     cajaDocID.innerHTML = "<p style='color:blue;'>"+ numeros[j-1] + "</p>";
+ }
+ return false ;
+}
+
+function cambiaEstado(boxID) {
+ estado[boxID-1] = -estado[boxID-1] ;
+ box = document.getElementById( "p" + boxID.toString());
+ if( numeros[boxID-1] > 0 )
+   if( estado[boxID-1] == 1 )
+     box.innerHTML = "<p style='color:blue;'>"+ numeros[boxID-1] + "</p>";
+   else
+     box.innerHTML = "<p style='background-image: url(fondomark.gif); background-position: center ; background-size:100% 100% ; color:darkgrey;'>"+ numeros[boxID-1] + "</p>";
+}
+</script>
+<style>
+p{
+  font-size: 5vW ;
+  font-weight: bold;
+  margin: 10px;
+}
+
+table {
+  border-collapse: collapse;
+  background-color: lavender ;
+}
+table, td {
+  border: 2px solid darkblue ;
+  padding: 2px ;
+  text-align: center ;
+}
+</style>
+</head>
+<body>
+<center>
+<table width="98%" border="1" align="center">
+ <tr>
+  <td colspan=9> <button style="font-size : 4vW;" onclick="PonCarton()">Pide cart&oacute;n</button> </td>
+ <tr>
+  <td width="11%">
+     <p id="p1" onclick="cambiaEstado(1)"><img src="bombo.gif"></p>
+  </td>
+  <td width="11%">
+     <p id="p2" onclick="cambiaEstado(2)"><img src="bombo.gif"></p>
+  </td>
+  <td width="11%">
+     <p id="p3" onclick="cambiaEstado(3)"><img src="bombo.gif"></p>
+  </td>
+  <td width="11%">
+     <p id="p4" onclick="cambiaEstado(4)"><img src="bombo.gif"></p>
+  </td>
+  <td width="11%">
+     <p id="p5" onclick="cambiaEstado(5)"><img src="bombo.gif"></p>
+  </td>
+  <td width="11%">
+     <p id="p6" onclick="cambiaEstado(6)"><img src="bombo.gif"></p>
+  </td>
+  <td width="11%">
+     <p id="p7" onclick="cambiaEstado(7)"><img src="bombo.gif"></p>
+  </td>
+  <td width="11%">
+     <p id="p8" onclick="cambiaEstado(8)"><img src="bombo.gif"></p>
+  </td>
+  <td width="11%">
+     <p id="p9" onclick="cambiaEstado(9)"><img src="bombo.gif"></p>
+  </td>
+ </tr>
+  <tr>
+  <td>
+     <p id="p10" onclick="cambiaEstado(10)"><img src="bombo.gif"></p>
+  </td>
+  <td>
+     <p id="p11" onclick="cambiaEstado(11)"><img src="bombo.gif"></p>
+  </td>
+  <td>
+     <p id="p12" onclick="cambiaEstado(12)"><img src="bombo.gif"></p>
+  </td>
+  <td>
+     <p id="p13" onclick="cambiaEstado(13)"><img src="bombo.gif"></p>
+  </td>
+  <td>
+     <p id="p14" onclick="cambiaEstado(14)"><img src="bombo.gif"></p>
+  </td>
+  <td>
+     <p id="p15" onclick="cambiaEstado(15)"><img src="bombo.gif"></p>
+  </td>
+  <td>
+     <p id="p16" onclick="cambiaEstado(16)"><img src="bombo.gif"></p>
+  </td>
+  <td>
+     <p id="p17" onclick="cambiaEstado(17)"><img src="bombo.gif"></p>
+  </td>
+  <td>
+     <p id="p18" onclick="cambiaEstado(18)"><img src="bombo.gif"></p>
+  </td>
+ </tr>
+  <tr>
+  <td>
+     <p id="p19" onclick="cambiaEstado(19)"><img src="bombo.gif"></p>
+  </td>
+  <td>
+     <p id="p20" onclick="cambiaEstado(20)"><img src="bombo.gif"></p>
+  </td>
+  <td>
+     <p id="p21" onclick="cambiaEstado(21)"><img src="bombo.gif"></p>
+  </td>
+  <td>
+     <p id="p22" onclick="cambiaEstado(22)"><img src="bombo.gif"></p>
+  </td>
+  <td>
+     <p id="p23" onclick="cambiaEstado(23)"><img src="bombo.gif"></p>
+  </td>
+  <td>
+     <p id="p24" onclick="cambiaEstado(24)"><img src="bombo.gif"></p>
+  </td>
+  <td>
+     <p id="p25" onclick="cambiaEstado(25)"><img src="bombo.gif"></p>
+  </td>
+  <td>
+     <p id="p26" onclick="cambiaEstado(26)"><img src="bombo.gif"></p>
+  </td>
+  <td>
+     <p id="p27" onclick="cambiaEstado(27)"><img src="bombo.gif"></p>
+  </td>
+ </tr>
+
+</table>
+
+</body>
+</html>
