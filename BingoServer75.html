@@ -75,6 +75,7 @@
       grid-template-columns: 2fr 1fr;
       gap: 14px;
       min-height: 0;
+      cursor: pointer;
     }
     .stage {
       background: radial-gradient(circle at center, #1e293b 0%, #0b1120 75%);
@@ -268,11 +269,11 @@
       <label>Voz:
         <select id="voicePreset">
           <option value="mujer-normal" selected>Mujer - Normal</option>
-          <option value="mujer-agudo">Mujer - Agudo</option>
-          <option value="mujer-grave">Mujer - Grave</option>
+          <option value="mujer-lenta">Mujer - Lenta</option>
+          <option value="mujer-muy-lenta">Mujer - Muy lenta</option>
           <option value="hombre-normal">Hombre - Normal</option>
-          <option value="hombre-agudo">Hombre - Agudo</option>
-          <option value="hombre-grave">Hombre - Grave</option>
+          <option value="hombre-lenta">Hombre - Lenta</option>
+          <option value="hombre-muy-lenta">Hombre - Muy lenta</option>
         </select>
       </label>
       <button id="btnVoice" class="ghost" type="button">Voz: ON</button>
@@ -282,7 +283,7 @@
 
   <main>
     <section class="stage">
-      <div id="status" class="status">Pulsa "Iniciar Partida" para comenzar</div>
+      <div id="status" class="status">Pulsa "Iniciar Partida" o Espacio para comenzar</div>
       <div id="patternBadge" class="pattern-badge">Patrón: Cartón completo</div>
       <div id="ball" class="ball">
         <span id="ballLetter" class="ball-letter"></span>
@@ -327,17 +328,18 @@
         ];
 
         const VOICE_PRESETS = {
-          'mujer-agudo':   { gender: 'female', pitch: 1.35 },
-          'mujer-normal':  { gender: 'female', pitch: 1.0  },
-          'mujer-grave':   { gender: 'female', pitch: 0.72 },
-          'hombre-agudo':  { gender: 'male',   pitch: 1.35 },
-          'hombre-normal': { gender: 'male',   pitch: 1.0  },
-          'hombre-grave':  { gender: 'male',   pitch: 0.7  }
+          'mujer-normal':     { gender: 'female', rate: 1.0  },
+          'mujer-lenta':      { gender: 'female', rate: 0.72 },
+          'mujer-muy-lenta':  { gender: 'female', rate: 0.5  },
+          'hombre-normal':    { gender: 'male',   rate: 1.0  },
+          'hombre-lenta':     { gender: 'male',   rate: 0.72 },
+          'hombre-muy-lenta': { gender: 'male',   rate: 0.5  }
         };
 
         let pool = [], called = [], timer = null, state = 'idle', voiceOn = true, audioCtx = null;
         let spanishVoices = [];
 
+        const elHeader = document.querySelector('header');
         const elBall = document.getElementById('ball');
         const elBallLetter = document.getElementById('ballLetter');
         const elBallNumber = document.getElementById('ballNumber');
@@ -389,6 +391,17 @@
 
         function getLetter(n) {
           return LETTERS[Math.floor((n - 1) / 15)];
+        }
+
+        function formatCallText(letter, num) {
+		  repeatedLetter = letter
+		  if (letter == 'I' || letter == 'O' || letter == 'i' || letter == 'o')
+            repeatedLetter += " " + letter;
+          if (num >= 60 && num <= 75) {
+            const digits = String(num).split('').join(', ');
+            return repeatedLetter + ', ' + num + ', ' + digits;
+          }
+          return repeatedLetter + ', ' + num;
         }
 
         PATTERNS.forEach(p => {
@@ -455,8 +468,8 @@
             const u = new SpeechSynthesisUtterance(text);
             u.lang = (voice && voice.lang) ? voice.lang : 'es-ES';
             if (voice) u.voice = voice;
-            u.pitch = preset.pitch;
-            u.rate = 1.0;
+            u.rate = preset.rate;
+            u.pitch = 1.0;
             u.volume = 1.0;
             window.speechSynthesis.speak(u);
           } catch (e) {
@@ -509,7 +522,7 @@
           called.push(num);
           render();
           playDing();
-          speak(letter + ', ' + num);
+          speak(formatCallText(letter, num));
           elStatus.textContent = 'Bola ' + called.length + ' de ' + TOTAL;
         }
 
@@ -518,14 +531,7 @@
           timer = setInterval(drawNext, Number(elSpeed.value) * 1000);
         }
 
-        function endGame(msg) {
-          clearInterval(timer);
-          elStatus.textContent = msg || 'Partida terminada';
-          state = 'idle';
-          render();
-        }
-
-        btnStart.addEventListener('click', () => {
+        function startOrResume() {
           if (state === 'idle') {
             pool = Array.from({ length: TOTAL }, (_, i) => i + 1);
             called = [];
@@ -535,16 +541,50 @@
           state = 'running';
           schedule();
           render();
-        });
+        }
 
-        btnPause.addEventListener('click', () => {
+        function pauseGame() {
           clearInterval(timer);
           state = 'paused';
           elStatus.textContent = 'Pausada — ¡BINGO!';
           render();
+        }
+
+        function togglePlayPause() {
+          if (state === 'running') {
+            pauseGame();
+          } else {
+            startOrResume();
+          }
+        }
+
+        function endGame(msg) {
+          clearInterval(timer);
+          elStatus.textContent = msg || 'Partida terminada';
+          state = 'idle';
+          render();
+        }
+
+        btnStart.addEventListener('click', startOrResume);
+        btnPause.addEventListener('click', pauseGame);
+        btnEnd.addEventListener('click', () => endGame('Partida terminada'));
+
+        document.addEventListener('click', (e) => {
+          if (elHeader.contains(e.target)) return;
+          togglePlayPause();
         });
 
-        btnEnd.addEventListener('click', () => endGame('Partida terminada'));
+        document.addEventListener('keydown', (e) => {
+          if (e.code === 'Space' || e.key === ' ') {
+            const tag = e.target && e.target.tagName;
+            if (tag === 'INPUT' || tag === 'SELECT' || tag === 'BUTTON' || tag === 'TEXTAREA') {
+              return;
+            }
+            e.preventDefault();
+            togglePlayPause();
+          }
+        });
+
         elPatternSelect.addEventListener('change', renderPattern);
         elSpeed.addEventListener('input', () => {
           elSpeedVal.textContent = elSpeed.value;
@@ -556,7 +596,7 @@
         });
         btnTest.addEventListener('click', () => {
           playDing();
-          speak('Prueba de sonido, G, 52');
+          speak('Prueba de sonido, ' + formatCallText('O', 67));
         });
 
         renderPattern();
