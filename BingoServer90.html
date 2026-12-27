@@ -61,6 +61,27 @@
     button.pause { background: var(--accent); color: #451a03; }
     button.stop  { background: var(--danger); color: #fff; }
     button.ghost { background: #334155; color: var(--text); }
+    button.fun-btn {
+      background: #334155;
+      color: #94a3b8;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: all 0.25s ease;
+    }
+    button.fun-btn .face {
+      font-size: 1.25rem;
+      line-height: 1;
+      transition: transform 0.25s ease;
+    }
+    button.fun-btn.active {
+      background: #facc15;
+      color: #422006;
+      box-shadow: 0 0 16px rgba(250, 204, 21, 0.75);
+    }
+    button.fun-btn.active .face {
+      transform: scale(1.2);
+    }
     button:disabled { opacity: 0.45; cursor: not-allowed; }
     label { font-size: 0.9rem; color: var(--muted); display: flex; align-items: center; gap: 6px; }
     input[type="range"] { width: 110px; }
@@ -70,6 +91,7 @@
       grid-template-columns: 2fr 1fr;
       gap: 14px;
       min-height: 0;
+      cursor: pointer;
     }
     .stage {
       background: radial-gradient(circle at center, #1e293b 0%, #0b1120 75%);
@@ -88,6 +110,24 @@
       left: 20px;
       font-size: 1rem;
       color: var(--muted);
+    }
+    .fun-badge {
+      position: absolute;
+      top: 16px;
+      right: 20px;
+      background: rgba(250, 204, 21, 0.16);
+      border: 1px solid rgba(250, 204, 21, 0.6);
+      color: #fde047;
+      padding: 6px 14px;
+      border-radius: 999px;
+      font-size: 1rem;
+      font-weight: 800;
+      display: none;
+    }
+    .fun-badge.show {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
     }
     .ball {
       width: min(76vh, 56vw);
@@ -174,19 +214,19 @@
       <button id="btnStart" class="start" type="button">Iniciar Partida</button>
       <button id="btnPause" class="pause" type="button" disabled>Pausar (Bingo)</button>
       <button id="btnEnd" class="stop" type="button" disabled>Terminar</button>
+      <button id="btnFun" class="fun-btn" type="button" title="Activar o desactivar modo simpático">
+        <span id="funFace" class="face">😐</span>
+        <span>Modo simpático</span>
+      </button>
     </div>
     <div class="audio-box">
       <label>Intervalo: <span id="speedVal">5</span>s
         <input id="speed" type="range" min="2" max="15" value="5" />
       </label>
       <label>Voz:
-        <select id="voicePreset">
-          <option value="mujer-normal" selected>Mujer - Normal</option>
-          <option value="mujer-agudo">Mujer - Agudo</option>
-          <option value="mujer-grave">Mujer - Grave</option>
-          <option value="hombre-normal">Hombre - Normal</option>
-          <option value="hombre-agudo">Hombre - Agudo</option>
-          <option value="hombre-grave">Hombre - Grave</option>
+        <select id="voiceGender">
+          <option value="female" selected>Mujer</option>
+          <option value="male">Hombre</option>
         </select>
       </label>
       <button id="btnVoice" class="ghost" type="button">Voz: ON</button>
@@ -196,7 +236,8 @@
 
   <main>
     <section class="stage">
-      <div id="status" class="status">Pulsa "Iniciar Partida" para comenzar</div>
+      <div id="status" class="status">Pulsa "Iniciar Partida" o Espacio para comenzar</div>
+      <div id="funBadge" class="fun-badge"></div>
       <div id="ball" class="ball">--</div>
     </section>
 
@@ -217,30 +258,52 @@
 
   <script>
     const TOTAL = 90;
-    const VOICE_PRESETS = {
-      'mujer-agudo':   { gender: 'female', pitch: 1.35 },
-      'mujer-normal':  { gender: 'female', pitch: 1.0  },
-      'mujer-grave':   { gender: 'female', pitch: 0.72 },
-      'hombre-agudo':  { gender: 'male',   pitch: 1.35 },
-      'hombre-normal': { gender: 'male',   pitch: 1.0  },
-      'hombre-grave':  { gender: 'male',   pitch: 0.7  }
+    const FUN_PHRASES = {
+      1:  'El solitario',
+      13: 'mala suerte',
+      15: 'la niña bonita',
+      18: 'ya es mayor',
+      22: 'los dos patitos',
+      25: 'Navidad',
+      33: 'Edad de Cristo',
+      55: 'los guardiaciviles',
+      69: 'tariro tariro',
+      89: 'la abuela',
+      90: 'el abuelo'
     };
 
-    let pool = [], called = [], timer = null, state = 'idle', voiceOn = true, audioCtx = null;
+    let pool = [], called = [], timer = null, state = 'idle', voiceOn = true, funMode = false, audioCtx = null;
     let spanishVoices = [];
 
+    const elHeader = document.querySelector('header');
     const elBall = document.getElementById('ball');
     const elStatus = document.getElementById('status');
+    const elFunBadge = document.getElementById('funBadge');
     const elRecent = document.getElementById('recentList');
     const elBoard = document.getElementById('board');
     const elSpeed = document.getElementById('speed');
     const elSpeedVal = document.getElementById('speedVal');
-    const elVoicePreset = document.getElementById('voicePreset');
+    const elVoiceGender = document.getElementById('voiceGender');
     const btnStart = document.getElementById('btnStart');
     const btnPause = document.getElementById('btnPause');
     const btnEnd = document.getElementById('btnEnd');
+    const btnFun = document.getElementById('btnFun');
+    const elFunFace = document.getElementById('funFace');
     const btnVoice = document.getElementById('btnVoice');
     const btnTest = document.getElementById('btnTest');
+
+    function getMinInterval() {
+      return funMode ? 4 : 2;
+    }
+
+    function syncSpeedConstraints() {
+      const minVal = getMinInterval();
+      elSpeed.min = String(minVal);
+      if (Number(elSpeed.value) < minVal) {
+        elSpeed.value = String(minVal);
+      }
+      elSpeedVal.textContent = elSpeed.value;
+    }
 
     function loadVoices() {
       try {
@@ -271,6 +334,18 @@
       return gender === 'male'
         ? (spanishVoices[1] || spanishVoices[0])
         : spanishVoices[0];
+    }
+
+    function formatCallText(num) {
+      let text = String(num);
+      if (num >= 60 && num <= 79) {
+        const digits = String(num).split('').join(', ');
+        text += ', ' + digits;
+      }
+      if (funMode && FUN_PHRASES[num]) {
+        text += ', ' + FUN_PHRASES[num];
+      }
+      return text;
     }
 
     for (let i = 1; i <= TOTAL; i++) {
@@ -305,12 +380,11 @@
       try {
         if (!voiceOn || !('speechSynthesis' in window)) return;
         window.speechSynthesis.cancel();
-        const preset = VOICE_PRESETS[elVoicePreset.value] || VOICE_PRESETS['mujer-normal'];
-        const voice = pickVoice(preset.gender);
+        const voice = pickVoice(elVoiceGender.value);
         const u = new SpeechSynthesisUtterance(String(text));
         u.lang = (voice && voice.lang) ? voice.lang : 'es-ES';
         if (voice) u.voice = voice;
-        u.pitch = preset.pitch;
+        u.pitch = 1.0;
         u.rate = 1.0;
         u.volume = 1.0;
         window.speechSynthesis.speak(u);
@@ -322,6 +396,15 @@
     function render() {
       const current = called[called.length - 1];
       elBall.textContent = current ?? '--';
+
+      if (current && funMode && FUN_PHRASES[current]) {
+        elFunBadge.textContent = '😄 ' + FUN_PHRASES[current];
+        elFunBadge.classList.add('show');
+      } else {
+        elFunBadge.textContent = '';
+        elFunBadge.classList.remove('show');
+      }
+
       const lastThree = called.slice(-4, -1).reverse();
       elRecent.innerHTML = [0, 1, 2].map(i => {
         const val = lastThree[i];
@@ -347,23 +430,17 @@
       called.push(num);
       render();
       playDing();
-      speak(num);
+      speak(formatCallText(num));
       elStatus.textContent = `Bola ${called.length} de ${TOTAL}`;
     }
 
     function schedule() {
       clearInterval(timer);
-      timer = setInterval(drawNext, Number(elSpeed.value) * 1000);
+      const intervalSec = Math.max(Number(elSpeed.value), getMinInterval());
+      timer = setInterval(drawNext, intervalSec * 1000);
     }
 
-    function endGame(msg = 'Partida terminada') {
-      clearInterval(timer);
-      state = 'idle';
-      elStatus.textContent = msg;
-      render();
-    }
-
-    btnStart.addEventListener('click', () => {
+    function startOrResume() {
       if (state === 'idle') {
         pool = Array.from({ length: TOTAL }, (_, i) => i + 1);
         called = [];
@@ -373,18 +450,62 @@
       state = 'running';
       schedule();
       render();
-    });
+    }
 
-    btnPause.addEventListener('click', () => {
+    function pauseGame() {
       clearInterval(timer);
       state = 'paused';
       elStatus.textContent = 'Pausada — ¡BINGO!';
       render();
+    }
+
+    function togglePlayPause() {
+      if (state === 'running') {
+        pauseGame();
+      } else {
+        startOrResume();
+      }
+    }
+
+    function endGame(msg = 'Partida terminada') {
+      clearInterval(timer);
+      state = 'idle';
+      elStatus.textContent = msg;
+      render();
+    }
+
+    btnStart.addEventListener('click', startOrResume);
+    btnPause.addEventListener('click', pauseGame);
+    btnEnd.addEventListener('click', () => endGame());
+
+    // Clic en cualquier sitio fuera del menú superior para iniciar/pausar/continuar
+    document.addEventListener('click', (e) => {
+      if (elHeader.contains(e.target)) return;
+      togglePlayPause();
     });
 
-    btnEnd.addEventListener('click', () => endGame());
+    // Tecla Espacio para iniciar/pausar/continuar
+    document.addEventListener('keydown', (e) => {
+      if (e.code === 'Space' || e.key === ' ') {
+        const tag = e.target && e.target.tagName;
+        if (tag === 'INPUT' || tag === 'SELECT' || tag === 'BUTTON' || tag === 'TEXTAREA') {
+          return;
+        }
+        e.preventDefault();
+        togglePlayPause();
+      }
+    });
+
+    btnFun.addEventListener('click', () => {
+      funMode = !funMode;
+      btnFun.classList.toggle('active', funMode);
+      elFunFace.textContent = funMode ? '😄' : '😐';
+      syncSpeedConstraints();
+      if (state === 'running') schedule();
+      render();
+    });
     elSpeed.addEventListener('input', () => {
-      elSpeedVal.textContent = elSpeed.value;
+      syncSpeedConstraints();
       if (state === 'running') schedule();
     });
     btnVoice.addEventListener('click', () => {
@@ -393,7 +514,7 @@
     });
     btnTest.addEventListener('click', () => {
       playDing();
-      speak('Prueba de sonido, número 42');
+      speak('Prueba de sonido, ' + formatCallText(69));
     });
   </script>
 </body>
