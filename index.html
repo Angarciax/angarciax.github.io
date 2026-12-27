@@ -1,0 +1,433 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>BINGO</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      height: 100dvh;
+      overflow: hidden;
+      font-family: system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+      background: linear-gradient(135deg, #FF9A8B 0%, #FF6A88 55%, #FF99AC 100%);
+    }
+
+    .app {
+      display: flex;
+      flex-direction: column;
+      width: 100%;
+      height: 100%;
+      padding: 8px;
+      gap: 8px;
+    }
+
+    .board-container {
+      flex: 1 1 auto;
+      display: flex;
+      min-height: 0;
+      min-width: 0;
+      background: #ffffff;
+      border-radius: 18px;
+      padding: 8px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18);
+    }
+
+    .grid-75 {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      grid-template-rows: 0.75fr repeat(5, 1fr);
+      gap: 6px;
+      width: 100%;
+      height: 100%;
+    }
+
+    .grid-90 {
+      display: grid;
+      grid-template-columns: repeat(9, 1fr);
+      grid-template-rows: repeat(3, 1fr);
+      gap: 6px;
+      width: 100%;
+      height: 100%;
+    }
+
+    .header-cell {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 12px;
+      font-weight: 900;
+      color: #ffffff;
+      text-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
+      font-size: clamp(1.4rem, min(6.5vw, 5.5vh), 3.6rem);
+    }
+
+    .col-0 { background: #FF595E; }
+    .col-1 { background: #FF924C; }
+    .col-2 { background: #FFCA3A; color: #333333; text-shadow: none; }
+    .col-3 { background: #8AC926; }
+    .col-4 { background: #1982C4; }
+
+    .cell {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 14px;
+      font-weight: 900;
+      cursor: pointer;
+      transition: transform 0.1s ease, background-color 0.15s ease, color 0.15s ease;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .cell:active:not(.non-clickable) {
+      transform: scale(0.93);
+    }
+
+    .cell.number-cell {
+      background: #F4F7FB;
+      border: 3px solid #DCE4F2;
+      color: #1D3557;
+    }
+
+    .grid-75 .cell.number-cell {
+      font-size: clamp(1.8rem, min(9.5vw, 8.5vh), 5.5rem);
+    }
+
+    .grid-90 .cell.number-cell {
+      font-size: clamp(1.4rem, min(6.2vw, 11vh), 4.8rem);
+    }
+
+    .cell.number-cell.marked {
+      background: linear-gradient(135deg, #FF595E, #FF2E63);
+      border-color: #D90429;
+      color: #ffffff;
+      box-shadow: inset 0 0 0 3px rgba(255, 255, 255, 0.35);
+    }
+
+    .cell.number-cell.marked::after {
+      content: "";
+      position: absolute;
+      width: 82%;
+      height: 82%;
+      border-radius: 50%;
+      border: 4px solid rgba(255, 255, 255, 0.45);
+      pointer-events: none;
+    }
+
+    .cell.star-cell {
+      background: linear-gradient(135deg, #FFE066, #FFCA3A);
+      border: 3px solid #F4A261;
+      cursor: default;
+      font-size: clamp(2rem, min(10vw, 9vh), 5.8rem);
+    }
+
+    .cell.empty-cell {
+      background: repeating-linear-gradient(
+        45deg,
+        #E9F1FA,
+        #E9F1FA 10px,
+        #DCE8F7 10px,
+        #DCE8F7 20px
+      );
+      border: 3px dashed #B8CCE4;
+      cursor: default;
+    }
+
+    .controls {
+      flex: 0 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      height: 52px;
+    }
+
+    .btn {
+      height: 100%;
+      border: none;
+      border-radius: 14px;
+      font-weight: 800;
+      font-size: clamp(0.95rem, 3.8vw, 1.2rem);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0 14px;
+      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.15);
+      transition: transform 0.1s ease;
+    }
+
+    .btn:active {
+      transform: scale(0.96);
+    }
+
+    .mode-switch {
+      display: flex;
+      background: rgba(255, 255, 255, 0.35);
+      padding: 4px;
+      border-radius: 14px;
+      height: 100%;
+      gap: 4px;
+    }
+
+    .mode-btn {
+      border: none;
+      border-radius: 10px;
+      padding: 0 12px;
+      font-weight: 800;
+      font-size: clamp(0.9rem, 3.5vw, 1.1rem);
+      cursor: pointer;
+      background: transparent;
+      color: #ffffff;
+      transition: background 0.15s ease, color 0.15s ease;
+    }
+
+    .mode-btn.active {
+      background: #ffffff;
+      color: #6A4C93;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.15);
+    }
+
+    .btn-clear {
+      background: #FFCA3A;
+      color: #2B2D42;
+    }
+
+    .btn-new {
+      flex: 1 1 auto;
+      background: #6A4C93;
+      color: #ffffff;
+    }
+
+    @media (orientation: landscape) and (max-height: 460px) {
+      .app {
+        flex-direction: row;
+        padding: 6px;
+        gap: 6px;
+      }
+      .controls {
+        flex-direction: column;
+        width: 120px;
+        height: 100%;
+      }
+      .mode-switch {
+        width: 100%;
+        height: auto;
+        flex-direction: column;
+      }
+      .mode-btn {
+        padding: 8px 4px;
+      }
+      .btn {
+        width: 100%;
+        height: auto;
+        padding: 10px 6px;
+        text-align: center;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div class="board-container">
+      <div id="board" class="grid-75"></div>
+    </div>
+
+    <div class="controls">
+      <div class="mode-switch">
+        <button id="btn75" class="mode-btn active" type="button">75</button>
+        <button id="btn90" class="mode-btn" type="button">90</button>
+      </div>
+      <button id="btnClear" class="btn btn-clear" type="button"></button>
+      <button id="btnNew" class="btn btn-new" type="button"></button>
+    </div>
+  </div>
+
+  <script>
+    const isSpanish = (navigator.language || navigator.userLanguage || "en").toLowerCase().startsWith("es");
+    document.documentElement.lang = isSpanish ? "es" : "en";
+
+    const texts = {
+      es: {
+        newCard: "Nuevo Cartón",
+        clear: "Limpiar",
+        b75: "75 Bolas",
+        b90: "90 Bolas"
+      },
+      en: {
+        newCard: "New Card",
+        clear: "Clear",
+        b75: "75 Balls",
+        b90: "90 Balls"
+      }
+    };
+
+    const t = isSpanish ? texts.es : texts.en;
+    const btn75 = document.getElementById("btn75");
+    const btn90 = document.getElementById("btn90");
+    const btnClear = document.getElementById("btnClear");
+    const btnNew = document.getElementById("btnNew");
+    const board = document.getElementById("board");
+
+    btn75.textContent = t.b75;
+    btn90.textContent = t.b90;
+    btnClear.textContent = t.clear;
+    btnNew.textContent = t.newCard;
+
+    let currentMode = 75;
+
+    function shuffle(array) {
+      const arr = array.slice();
+      for (let i = arr.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [arr[i], arr[j]] = [arr[j], arr[i]];
+      }
+      return arr;
+    }
+
+    function range(start, end) {
+      const res = [];
+      for (let i = start; i <= end; i++) res.push(i);
+      return res;
+    }
+
+    function generate75Card() {
+      board.className = "grid-75";
+      board.innerHTML = "";
+
+      const letters = ["B", "I", "N", "G", "O"];
+      letters.forEach((letter, idx) => {
+        const header = document.createElement("div");
+        header.className = `header-cell col-${idx}`;
+        header.textContent = letter;
+        board.appendChild(header);
+      });
+
+      const columns = [];
+      for (let c = 0; c < 5; c++) {
+        const nums = shuffle(range(c * 15 + 1, (c + 1) * 15)).slice(0, 5);
+        columns.push(nums);
+      }
+
+      for (let r = 0; r < 5; r++) {
+        for (let c = 0; c < 5; c++) {
+          const cell = document.createElement("div");
+          if (r === 2 && c === 2) {
+            cell.className = "cell star-cell non-clickable";
+            cell.textContent = "⭐";
+          } else {
+            cell.className = "cell number-cell";
+            cell.textContent = columns[c][r];
+            cell.addEventListener("click", () => {
+              cell.classList.toggle("marked");
+            });
+          }
+          board.appendChild(cell);
+        }
+      }
+    }
+
+    function generate90Card() {
+      board.className = "grid-90";
+      board.innerHTML = "";
+
+      let valid = false;
+      let grid = [];
+
+      while (!valid) {
+        grid = Array.from({ length: 3 }, () => Array(9).fill(0));
+        const colCounts = Array(9).fill(0);
+
+        for (let r = 0; r < 3; r++) {
+          const chosenCols = shuffle(range(0, 8)).slice(0, 5);
+          chosenCols.forEach(c => {
+            grid[r][c] = 1;
+            colCounts[c]++;
+          });
+        }
+
+        if (colCounts.every(count => count >= 1)) {
+          valid = true;
+        }
+      }
+
+      for (let c = 0; c < 9; c++) {
+        const min = c === 0 ? 1 : c * 10;
+        const max = c === 8 ? 90 : c * 10 + 9;
+        const count = grid.reduce((acc, row) => acc + row[c], 0);
+        const nums = shuffle(range(min, max)).slice(0, count).sort((a, b) => a - b);
+
+        let idx = 0;
+        for (let r = 0; r < 3; r++) {
+          if (grid[r][c] === 1) {
+            grid[r][c] = nums[idx++];
+          }
+        }
+      }
+
+      for (let r = 0; r < 3; r++) {
+        for (let c = 0; c < 9; c++) {
+          const cell = document.createElement("div");
+          const val = grid[r][c];
+          if (val === 0) {
+            cell.className = "cell empty-cell non-clickable";
+          } else {
+            cell.className = "cell number-cell";
+            cell.textContent = val;
+            cell.addEventListener("click", () => {
+              cell.classList.toggle("marked");
+            });
+          }
+          board.appendChild(cell);
+        }
+      }
+    }
+
+    function renderCard() {
+      if (currentMode === 75) {
+        generate75Card();
+      } else {
+        generate90Card();
+      }
+    }
+
+    btn75.addEventListener("click", () => {
+      if (currentMode !== 75) {
+        currentMode = 75;
+        btn75.classList.add("active");
+        btn90.classList.remove("active");
+        renderCard();
+      }
+    });
+
+    btn90.addEventListener("click", () => {
+      if (currentMode !== 90) {
+        currentMode = 90;
+        btn90.classList.add("active");
+        btn75.classList.remove("active");
+        renderCard();
+      }
+    });
+
+    btnClear.addEventListener("click", () => {
+      document.querySelectorAll(".cell.marked").forEach(cell => {
+        cell.classList.remove("marked");
+      });
+    });
+
+    btnNew.addEventListener("click", renderCard);
+
+    renderCard();
+  </script>
+</body>
+</html>

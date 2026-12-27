@@ -1,0 +1,400 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Bingo Proyector 90 Bolas</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --panel: #1e293b;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #f59e0b;
+      --ok: #10b981;
+      --danger: #ef4444;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      height: 100vh;
+      overflow: hidden;
+      background: var(--bg);
+      color: var(--text);
+      font-family: system-ui, -apple-system, sans-serif;
+      display: grid;
+      grid-template-rows: auto 1fr;
+      gap: 12px;
+      padding: 14px;
+    }
+    header {
+      background: var(--panel);
+      border-radius: 14px;
+      padding: 10px 16px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .controls, .audio-box {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    button, select {
+      border: 0;
+      border-radius: 10px;
+      padding: 9px 14px;
+      font-weight: 700;
+      cursor: pointer;
+      color: #0f172a;
+      background: #e2e8f0;
+      font-size: 0.9rem;
+    }
+    select {
+      background: #0f172a;
+      color: var(--text);
+      border: 1px solid #334155;
+    }
+    button.start { background: var(--ok); color: #052e16; }
+    button.pause { background: var(--accent); color: #451a03; }
+    button.stop  { background: var(--danger); color: #fff; }
+    button.ghost { background: #334155; color: var(--text); }
+    button:disabled { opacity: 0.45; cursor: not-allowed; }
+    label { font-size: 0.9rem; color: var(--muted); display: flex; align-items: center; gap: 6px; }
+    input[type="range"] { width: 110px; }
+
+    main {
+      display: grid;
+      grid-template-columns: 2fr 1fr;
+      gap: 14px;
+      min-height: 0;
+    }
+    .stage {
+      background: radial-gradient(circle at center, #1e293b 0%, #0b1120 75%);
+      border-radius: 20px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      padding: 16px;
+      min-height: 0;
+    }
+    .status {
+      position: absolute;
+      top: 16px;
+      left: 20px;
+      font-size: 1rem;
+      color: var(--muted);
+    }
+    .ball {
+      width: min(76vh, 56vw);
+      height: min(76vh, 56vw);
+      border-radius: 50%;
+      background: radial-gradient(circle at 30% 25%, #ffffff 0%, #fbbf24 22%, #d97706 72%, #78350f 100%);
+      color: #0f172a;
+      display: grid;
+      place-items: center;
+      font-size: clamp(14rem, 50vh, 44rem);
+      font-weight: 1000;
+      line-height: 1;
+      box-shadow: 0 28px 70px rgba(0, 0, 0, 0.6);
+    }
+
+    .sidebar {
+      display: grid;
+      grid-template-rows: auto 1fr;
+      gap: 12px;
+      min-height: 0;
+    }
+    .recent, .board-panel {
+      background: var(--panel);
+      border-radius: 20px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+    }
+    .recent {
+      align-items: center;
+      gap: 10px;
+    }
+    .recent h2 {
+      font-size: 0.95rem;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+    }
+    .recent-list {
+      display: flex;
+      flex-direction: row;
+      justify-content: center;
+      gap: 12px;
+      width: 100%;
+    }
+    .mini-ball {
+      width: clamp(56px, 8vh, 78px);
+      height: clamp(56px, 8vh, 78px);
+      border-radius: 50%;
+      background: #334155;
+      display: grid;
+      place-items: center;
+      font-size: clamp(1.4rem, 3vh, 2rem);
+      font-weight: 800;
+    }
+    .mini-ball.filled { background: #38bdf8; color: #0f172a; }
+
+    .board {
+      display: grid;
+      grid-template-columns: repeat(9, 1fr);
+      grid-template-rows: repeat(10, 1fr);
+      gap: 5px;
+      width: 100%;
+      height: 100%;
+      min-height: 0;
+    }
+    .cell {
+      display: grid;
+      place-items: center;
+      border-radius: 7px;
+      background: #0f172a;
+      color: #64748b;
+      font-weight: 700;
+      font-size: clamp(0.8rem, 1.9vh, 1.15rem);
+    }
+    .cell.called { background: #0284c7; color: #fff; }
+    .cell.current { background: var(--accent); color: #0f172a; transform: scale(1.06); }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="controls">
+      <button id="btnStart" class="start" type="button">Iniciar Partida</button>
+      <button id="btnPause" class="pause" type="button" disabled>Pausar (Bingo)</button>
+      <button id="btnEnd" class="stop" type="button" disabled>Terminar</button>
+    </div>
+    <div class="audio-box">
+      <label>Intervalo: <span id="speedVal">5</span>s
+        <input id="speed" type="range" min="2" max="15" value="5" />
+      </label>
+      <label>Voz:
+        <select id="voicePreset">
+          <option value="mujer-normal" selected>Mujer - Normal</option>
+          <option value="mujer-agudo">Mujer - Agudo</option>
+          <option value="mujer-grave">Mujer - Grave</option>
+          <option value="hombre-normal">Hombre - Normal</option>
+          <option value="hombre-agudo">Hombre - Agudo</option>
+          <option value="hombre-grave">Hombre - Grave</option>
+        </select>
+      </label>
+      <button id="btnVoice" class="ghost" type="button">Voz: ON</button>
+      <button id="btnTest" class="ghost" type="button">Probar</button>
+    </div>
+  </header>
+
+  <main>
+    <section class="stage">
+      <div id="status" class="status">Pulsa "Iniciar Partida" para comenzar</div>
+      <div id="ball" class="ball">--</div>
+    </section>
+
+    <aside class="sidebar">
+      <section class="recent">
+        <h2>Últimos 3</h2>
+        <div id="recentList" class="recent-list">
+          <div class="mini-ball">-</div>
+          <div class="mini-ball">-</div>
+          <div class="mini-ball">-</div>
+        </div>
+      </section>
+      <section class="board-panel">
+        <div id="board" class="board"></div>
+      </section>
+    </aside>
+  </main>
+
+  <script>
+    const TOTAL = 90;
+    const VOICE_PRESETS = {
+      'mujer-agudo':   { gender: 'female', pitch: 1.35 },
+      'mujer-normal':  { gender: 'female', pitch: 1.0  },
+      'mujer-grave':   { gender: 'female', pitch: 0.72 },
+      'hombre-agudo':  { gender: 'male',   pitch: 1.35 },
+      'hombre-normal': { gender: 'male',   pitch: 1.0  },
+      'hombre-grave':  { gender: 'male',   pitch: 0.7  }
+    };
+
+    let pool = [], called = [], timer = null, state = 'idle', voiceOn = true, audioCtx = null;
+    let spanishVoices = [];
+
+    const elBall = document.getElementById('ball');
+    const elStatus = document.getElementById('status');
+    const elRecent = document.getElementById('recentList');
+    const elBoard = document.getElementById('board');
+    const elSpeed = document.getElementById('speed');
+    const elSpeedVal = document.getElementById('speedVal');
+    const elVoicePreset = document.getElementById('voicePreset');
+    const btnStart = document.getElementById('btnStart');
+    const btnPause = document.getElementById('btnPause');
+    const btnEnd = document.getElementById('btnEnd');
+    const btnVoice = document.getElementById('btnVoice');
+    const btnTest = document.getElementById('btnTest');
+
+    function loadVoices() {
+      try {
+        if (!('speechSynthesis' in window)) return;
+        const all = window.speechSynthesis.getVoices() || [];
+        spanishVoices = all.filter(v => v.lang && v.lang.toLowerCase().startsWith('es'));
+      } catch (e) {
+        console.warn('No se pudieron cargar las voces:', e);
+      }
+    }
+
+    if ('speechSynthesis' in window) {
+      loadVoices();
+      window.speechSynthesis.onvoiceschanged = loadVoices;
+    }
+
+    function pickVoice(gender) {
+      if (!spanishVoices.length) loadVoices();
+      if (!spanishVoices.length) return null;
+
+      const maleRegex = /(pablo|jorge|alvaro|álvaro|diego|carlos|enrique|mateo|raul|raúl|tomas|tomás|alonso|male|hombre|man|miguel|david|pedro|antonio|juan|lorenzo|ernesto)/i;
+      const femaleRegex = /(helena|laura|monica|mónica|elvira|paloma|lucia|lucía|sofia|sofía|carmen|paulina|sabina|salome|salomé|female|mujer|woman|isabel|elena|marta|maria|maría|conchita|ines|inés|jimena|camila|dalia|valentina)/i;
+
+      const regex = gender === 'male' ? maleRegex : femaleRegex;
+      const found = spanishVoices.find(v => regex.test(v.name));
+      if (found) return found;
+
+      return gender === 'male'
+        ? (spanishVoices[1] || spanishVoices[0])
+        : spanishVoices[0];
+    }
+
+    for (let i = 1; i <= TOTAL; i++) {
+      const d = document.createElement('div');
+      d.className = 'cell';
+      d.id = 'n-' + i;
+      d.textContent = i;
+      elBoard.appendChild(d);
+    }
+
+    function playDing() {
+      try {
+        const Ctx = window.AudioContext || window.webkitAudioContext;
+        if (!Ctx) return;
+        audioCtx = audioCtx || new Ctx();
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(880, audioCtx.currentTime);
+        gain.gain.setValueAtTime(0.15, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.35);
+        osc.connect(gain).connect(audioCtx.destination);
+        osc.start();
+        osc.stop(audioCtx.currentTime + 0.36);
+      } catch (e) {
+        console.warn('Audio no disponible:', e);
+      }
+    }
+
+    function speak(text) {
+      try {
+        if (!voiceOn || !('speechSynthesis' in window)) return;
+        window.speechSynthesis.cancel();
+        const preset = VOICE_PRESETS[elVoicePreset.value] || VOICE_PRESETS['mujer-normal'];
+        const voice = pickVoice(preset.gender);
+        const u = new SpeechSynthesisUtterance(String(text));
+        u.lang = (voice && voice.lang) ? voice.lang : 'es-ES';
+        if (voice) u.voice = voice;
+        u.pitch = preset.pitch;
+        u.rate = 1.0;
+        u.volume = 1.0;
+        window.speechSynthesis.speak(u);
+      } catch (e) {
+        console.warn('Voz no disponible:', e);
+      }
+    }
+
+    function render() {
+      const current = called[called.length - 1];
+      elBall.textContent = current ?? '--';
+      const lastThree = called.slice(-4, -1).reverse();
+      elRecent.innerHTML = [0, 1, 2].map(i => {
+        const val = lastThree[i];
+        return `<div class="mini-ball ${val ? 'filled' : ''}">${val ?? '-'}</div>`;
+      }).join('');
+      for (let i = 1; i <= TOTAL; i++) {
+        const cell = document.getElementById('n-' + i);
+        cell.className = 'cell' + (i === current ? ' current' : called.includes(i) ? ' called' : '');
+      }
+      btnStart.disabled = state === 'running';
+      btnStart.textContent = state === 'paused' ? 'Continuar' : 'Iniciar Partida';
+      btnPause.disabled = state !== 'running';
+      btnEnd.disabled = state === 'idle';
+    }
+
+    function drawNext() {
+      if (!pool.length) {
+        endGame('¡Se han cantado las 90 bolas!');
+        return;
+      }
+      const idx = Math.floor(Math.random() * pool.length);
+      const num = pool.splice(idx, 1)[0];
+      called.push(num);
+      render();
+      playDing();
+      speak(num);
+      elStatus.textContent = `Bola ${called.length} de ${TOTAL}`;
+    }
+
+    function schedule() {
+      clearInterval(timer);
+      timer = setInterval(drawNext, Number(elSpeed.value) * 1000);
+    }
+
+    function endGame(msg = 'Partida terminada') {
+      clearInterval(timer);
+      state = 'idle';
+      elStatus.textContent = msg;
+      render();
+    }
+
+    btnStart.addEventListener('click', () => {
+      if (state === 'idle') {
+        pool = Array.from({ length: TOTAL }, (_, i) => i + 1);
+        called = [];
+        render();
+        drawNext();
+      }
+      state = 'running';
+      schedule();
+      render();
+    });
+
+    btnPause.addEventListener('click', () => {
+      clearInterval(timer);
+      state = 'paused';
+      elStatus.textContent = 'Pausada — ¡BINGO!';
+      render();
+    });
+
+    btnEnd.addEventListener('click', () => endGame());
+    elSpeed.addEventListener('input', () => {
+      elSpeedVal.textContent = elSpeed.value;
+      if (state === 'running') schedule();
+    });
+    btnVoice.addEventListener('click', () => {
+      voiceOn = !voiceOn;
+      btnVoice.textContent = `Voz: ${voiceOn ? 'ON' : 'OFF'}`;
+    });
+    btnTest.addEventListener('click', () => {
+      playDing();
+      speak('Prueba de sonido, número 42');
+    });
+  </script>
+</body>
+</html>
