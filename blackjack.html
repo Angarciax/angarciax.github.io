@@ -142,6 +142,9 @@
                 <span class="text-emerald-300">Ronda:</span>
                 <span id="round-counter" class="font-bold text-yellow-400 ml-1">1 / 10</span>
             </div>
+            <button id="btn-mute" onclick="toggleMute()" title="Activar/Silenciar sonido" class="text-xs px-2 py-1 rounded-md bg-emerald-950/90 hover:bg-emerald-900 border border-yellow-500/40 text-yellow-300 transition whitespace-nowrap">
+                <i id="mute-icon" class="fa-solid fa-volume-high"></i>
+            </button>
             <button onclick="confirmReset()" class="text-xs px-2.5 py-1 rounded-md bg-red-900/70 hover:bg-red-800/90 border border-red-500/40 text-red-100 transition whitespace-nowrap">
                 <i class="fa-solid fa-rotate-right mr-1"></i>Nueva Partida
             </button>
@@ -418,6 +421,101 @@
          LÓGICA DEL JUEGO (JAVASCRIPT)
          ========================================== -->
     <script>
+        // --- Sistema de Sonidos Sintetizados (Web Audio API) ---
+        let audioCtx = null;
+        let isMuted = false;
+
+        function ensureAudioContext() {
+            if (!audioCtx) {
+                const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                if (AudioCtx) {
+                    audioCtx = new AudioCtx();
+                }
+            }
+            if (audioCtx && audioCtx.state === 'suspended') {
+                audioCtx.resume().catch(() => {});
+            }
+        }
+
+        function toggleMute() {
+            ensureAudioContext();
+            isMuted = !isMuted;
+            const icon = document.getElementById('mute-icon');
+            if (icon) {
+                icon.className = isMuted
+                    ? 'fa-solid fa-volume-xmark text-red-300'
+                    : 'fa-solid fa-volume-high';
+            }
+        }
+
+        function playTone(freq, type, startTime, duration, volume = 0.14, endFreq = null) {
+            if (!audioCtx || isMuted) return;
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.type = type;
+            osc.frequency.setValueAtTime(freq, startTime);
+            if (endFreq !== null) {
+                osc.frequency.exponentialRampToValueAtTime(endFreq, startTime + duration);
+            }
+            gain.gain.setValueAtTime(0.001, startTime);
+            gain.gain.linearRampToValueAtTime(volume, startTime + 0.015);
+            gain.gain.exponentialRampToValueAtTime(0.001, startTime + duration);
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.start(startTime);
+            osc.stop(startTime + duration + 0.02);
+        }
+
+        function playSound(type) {
+            if (isMuted) return;
+            ensureAudioContext();
+            if (!audioCtx) return;
+            const now = audioCtx.currentTime;
+
+            switch (type) {
+                case 'action':
+                    // 1. Sonido breve de clic/ficha/carta (apostar, pedir, doblar, siguiente ronda)
+                    playTone(620, 'triangle', now, 0.06, 0.12, 340);
+                    playTone(900, 'sine', now + 0.02, 0.04, 0.06, 1100);
+                    break;
+
+                case 'bust':
+                    // 2. Sonido descendente cuando un jugador se pasa (>21)
+                    playTone(330, 'sawtooth', now, 0.14, 0.1, 220);
+                    playTone(220, 'sawtooth', now + 0.13, 0.22, 0.1, 130);
+                    break;
+
+                case 'blackjack':
+                    // 3. Acorde/fanfarria brillante para 21 o Blackjack
+                    playTone(523.25, 'triangle', now, 0.14, 0.13);        // C5
+                    playTone(659.25, 'triangle', now + 0.08, 0.14, 0.13); // E5
+                    playTone(783.99, 'triangle', now + 0.16, 0.16, 0.13); // G5
+                    playTone(1046.5, 'sine', now + 0.24, 0.36, 0.15);     // C6
+                    break;
+
+                case 'dealerWin':
+                    // 4. Acorde grave y oscuro cuando gana la banca a todos
+                    playTone(196.0, 'sawtooth', now, 0.38, 0.09, 175.0);  // G3
+                    playTone(155.56, 'sawtooth', now + 0.05, 0.42, 0.08, 138.0); // D#3
+                    playTone(130.81, 'triangle', now + 0.1, 0.48, 0.11, 110.0);  // C3
+                    break;
+
+                case 'dealerBust':
+                    // 5. Melodía ascendente alegre cuando la banca se pasa (>21)
+                    playTone(440.0, 'triangle', now, 0.11, 0.12);         // A4
+                    playTone(554.37, 'triangle', now + 0.09, 0.11, 0.12); // C#5
+                    playTone(659.25, 'triangle', now + 0.18, 0.12, 0.12); // E5
+                    playTone(880.0, 'sine', now + 0.27, 0.32, 0.14);      // A5
+                    break;
+
+                case 'roundEndNeutral':
+                    // 6. Tono neutro/suave cuando la banca ni se pasa ni gana a todos
+                    playTone(440.0, 'sine', now, 0.16, 0.1);              // A4
+                    playTone(523.25, 'sine', now + 0.12, 0.22, 0.1);      // C5
+                    break;
+            }
+        }
+
         // --- Constantes y Estado Global ---
         const MIN_BET = 5;
         const SUITS = [
@@ -443,8 +541,8 @@
         document.addEventListener('DOMContentLoaded', () => {
             renderPlayerNameInputs();
             document.getElementById('num-players').addEventListener('change', renderPlayerNameInputs);
-
-            // Sincronizar input y slider de apuestas
+            // Inicializar AudioContext en el primer clic del usuario
+            document.addEventListener('pointerdown', ensureAudioContext, { once: true });
             const betInput = document.getElementById('bet-input');
             const betSlider = document.getElementById('bet-slider');
 
@@ -610,6 +708,7 @@
                 p.hand = [];
                 p.roundResult = null;
                 p.roundDelta = 0;
+                p.turnFinished = false;
                 if (p.balance < MIN_BET) {
                     p.eliminated = true;
                     p.statusText = 'Eliminado';
@@ -687,7 +786,7 @@
             player.bet = bet;
             player.balance -= bet;
             player.statusText = 'Listo';
-
+            playSound('action');
             // Pasar al siguiente jugador activo que aún no haya apostado
             let nextIdx = -1;
             for (let i = state.currentPlayerIndex + 1; i < state.players.length; i++) {
@@ -774,8 +873,25 @@
                 btnStand.disabled = true;
                 btnDouble.disabled = true;
                 player.statusText = 'Blackjack!';
+                player.turnFinished = true;
+                playSound('blackjack');
                 renderScoreboard();
                 setTimeout(advanceToNextPlayer, 1300);
+                return;
+            }
+
+            // Si alcanza 21 puntos sin Blackjack natural
+            if (score === 21) {
+                msgEl.textContent = '¡21 puntos! 🎯';
+                msgEl.className = 'text-center text-base font-bold min-h-[22px] text-yellow-300';
+                btnHit.disabled = true;
+                btnStand.disabled = true;
+                btnDouble.disabled = true;
+                player.statusText = '21!';
+                player.turnFinished = true;
+                playSound('blackjack');
+                renderScoreboard();
+                setTimeout(advanceToNextPlayer, 1000);
                 return;
             }
 
@@ -787,6 +903,8 @@
                 btnStand.disabled = true;
                 btnDouble.disabled = true;
                 player.statusText = 'Se pasó';
+                player.turnFinished = true;
+                playSound('bust');
                 renderScoreboard();
                 setTimeout(advanceToNextPlayer, 1200);
                 return;
@@ -802,13 +920,17 @@
 
         function playerHit() {
             const player = state.players[state.currentPlayerIndex];
+            playSound('action');
             player.hand.push(drawCard());
             showPlayerTurn();
         }
 
         function playerStand() {
             const player = state.players[state.currentPlayerIndex];
+            playSound('action');
             player.statusText = `Plantado (${calculateHandScore(player.hand)})`;
+            player.turnFinished = true;
+            renderScoreboard();
             advanceToNextPlayer();
         }
 
@@ -816,6 +938,7 @@
             const player = state.players[state.currentPlayerIndex];
             if (player.balance < player.bet || player.hand.length !== 2) return;
 
+            playSound('action');
             player.balance -= player.bet;
             player.bet *= 2;
             player.hand.push(drawCard());
@@ -835,11 +958,18 @@
                 msgEl.textContent = '¡Doblaste y te pasaste de 21! 💥';
                 msgEl.className = 'text-center text-base font-bold min-h-[22px] text-red-400';
                 player.statusText = 'Se pasó';
+                playSound('bust');
+            } else if (score === 21) {
+                msgEl.textContent = '¡Doblaste y conseguiste 21! 🎯';
+                msgEl.className = 'text-center text-base font-bold min-h-[22px] text-yellow-300';
+                player.statusText = '21!';
+                playSound('blackjack');
             } else {
                 msgEl.textContent = `Doblaste apuesta. Te plantas con ${score}.`;
                 msgEl.className = 'text-center text-base font-bold min-h-[22px] text-yellow-200';
                 player.statusText = `Plantado (${score})`;
             }
+            player.turnFinished = true;
             renderScoreboard();
             setTimeout(advanceToNextPlayer, 1300);
         }
@@ -866,6 +996,7 @@
             state.phase = 'dealer';
             state.hideDealerHoleCard = false;
             updatePhaseUI('playing', 'Crupier', 'Turno de la Banca (Crupier)');
+            renderScoreboard();
             document.getElementById('action-buttons').classList.add('opacity-40', 'pointer-events-none');
             renderDealer();
 
@@ -904,8 +1035,12 @@
             const resultsList = document.getElementById('round-results-list');
             resultsList.innerHTML = '';
 
+            let activeInRound = 0;
+            let dealerBeatCount = 0;
+
             state.players.forEach(p => {
                 if (p.eliminated) return;
+                activeInRound++;
 
                 const pScore = calculateHandScore(p.hand);
                 const pBJ = isBlackjack(p.hand);
@@ -918,6 +1053,7 @@
                     p.roundDelta = -p.bet;
                     label = 'Te pasaste';
                     badgeClass = 'bg-red-900/70 text-red-200 border-red-500/40';
+                    dealerBeatCount++;
                 } else if (pBJ && !dealerBJ) {
                     // Blackjack natural paga 3:2 (ganancia = apuesta * 1.5, devolución = apuesta + ganancia)
                     const profit = Math.floor(p.bet * 1.5);
@@ -930,6 +1066,7 @@
                     p.roundDelta = -p.bet;
                     label = 'Perdiste (Banca BJ)';
                     badgeClass = 'bg-red-900/70 text-red-200 border-red-500/40';
+                    dealerBeatCount++;
                 } else if (dealerScore > 21 || pScore > dealerScore) {
                     payout = p.bet * 2;
                     p.roundDelta = p.bet;
@@ -945,6 +1082,7 @@
                     p.roundDelta = -p.bet;
                     label = 'Perdiste';
                     badgeClass = 'bg-red-900/70 text-red-200 border-red-500/40';
+                    dealerBeatCount++;
                 }
 
                 p.balance += payout;
@@ -993,9 +1131,19 @@
 
             updatePhaseUI('results', 'Resultados', `Fin de la Ronda ${state.currentRound}`);
             renderScoreboard();
+
+            // Sonido exacto de cierre de ronda
+            if (dealerScore > 21) {
+                playSound('dealerBust');
+            } else if (activeInRound > 0 && dealerBeatCount === activeInRound) {
+                playSound('dealerWin');
+            } else {
+                playSound('roundEndNeutral');
+            }
         }
 
         function nextRound() {
+            playSound('action');
             const remainingActive = state.players.filter(p => !p.eliminated);
 
             if (remainingActive.length === 0) {
@@ -1104,8 +1252,22 @@
 
                 const statusColor = p.eliminated ? 'text-red-400' : isActiveTurn ? 'text-yellow-300' : 'text-emerald-300/80';
 
+                // Mostrar mini-cartas compactas si ya terminó su turno y tiene cartas en mano
+                let miniCardsHTML = '';
+                if (p.turnFinished && p.hand && p.hand.length > 0) {
+                    miniCardsHTML = `
+                        <div class="flex flex-wrap gap-1 mt-1.5 pt-1.5 border-t border-emerald-800/50">
+                            ${p.hand.map(c => `
+                                <span class="inline-flex items-center px-1.5 py-0.5 rounded bg-white text-[10px] font-bold leading-none shadow-sm ${c.color === 'red' ? 'text-red-600' : 'text-slate-900'}">
+                                    ${c.value}${c.suit}
+                                </span>
+                            `).join('')}
+                        </div>
+                    `;
+                }
+
                 return `
-                    <div class="rounded-xl p-3 border transition-all ${glowClass} ${elimClass}">
+                    <div class="rounded-xl p-2.5 border transition-all ${glowClass} ${elimClass}">
                         <div class="flex items-center justify-between gap-2">
                             <div class="flex items-center gap-2 min-w-0">
                                 ${isActiveTurn ? '<span class="w-2 h-2 rounded-full bg-yellow-400 flex-shrink-0"></span>' : ''}
@@ -1113,10 +1275,11 @@
                             </div>
                             <span class="font-bold text-yellow-400 text-sm">$${p.balance}</span>
                         </div>
-                        <div class="flex items-center justify-between mt-1.5 text-[11px]">
+                        <div class="flex items-center justify-between mt-1 text-[11px]">
                             <span class="${statusColor} font-medium truncate">${p.statusText}</span>
                             <span class="text-emerald-200/70">Apuesta: <strong class="text-white">$${p.bet}</strong></span>
                         </div>
+                        ${miniCardsHTML}
                     </div>
                 `;
             }).join('');
