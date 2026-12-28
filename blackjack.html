@@ -4,34 +4,994 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Blackjack Multijugador Local - Casino Royale</title>
-    <!-- Tailwind CSS para diseño responsive y utilidades -->
-    <script src="https://cdn.tailwindcss.com"></script>
-    <!-- Fuentes de Google: Playfair Display para títulos elegantes e Inter para lectura clara -->
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Playfair+Display:wght@600;700;800&display=swap" rel="stylesheet">
-    <!-- Font Awesome para iconos -->
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <style>
-        /* Estilos personalizados para estética de casino */
+        /* =========================================================
+           ESTILOS 100% AUTOCONTENIDOS (SIN DEPENDENCIAS EXTERNAS)
+           ========================================================= */
         :root {
             --felt-green: #0b5d34;
             --felt-dark: #052e1a;
             --gold: #d4af37;
             --gold-light: #f3e5ab;
             --gold-dark: #aa8220;
+            --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            --font-serif: Georgia, "Times New Roman", Times, serif;
+        }
+
+        *, *::before, *::after {
+            box-sizing: border-box;
         }
 
         body {
-            font-family: 'Inter', sans-serif;
+            font-family: var(--font-sans);
             background: radial-gradient(circle at center, #0e6f3f 0%, #073d22 60%, #031d10 100%);
             height: 100vh;
             max-height: 100vh;
             color: #f8fafc;
             overflow: hidden;
             margin: 0;
+            display: flex;
+            flex-direction: column;
         }
-        /* Cartas realistas con posicionamiento absoluto para evitar desbordes */
+
+        .font-casino {
+            font-family: var(--font-serif);
+        }
+
+        .hidden {
+            display: none !important;
+        }
+
+        .glass-panel {
+            background: rgba(6, 46, 26, 0.72);
+            backdrop-filter: blur(8px);
+            -webkit-backdrop-filter: blur(8px);
+            border: 1px solid rgba(212, 175, 55, 0.28);
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+        }
+
+        .btn-gold {
+            background: linear-gradient(135deg, #f3e5ab 0%, #d4af37 45%, #aa8220 100%);
+            color: #111827;
+            font-weight: 800;
+            border: 1px solid rgba(254, 240, 138, 0.75);
+            box-shadow: 0 4px 14px rgba(212, 175, 55, 0.3);
+            cursor: pointer;
+            transition: transform 0.12s ease, filter 0.15s ease, opacity 0.15s ease;
+        }
+
+        .btn-gold:hover:not(:disabled) {
+            filter: brightness(1.08);
+            transform: translateY(-1px);
+        }
+
+        .btn-gold:active:not(:disabled) {
+            transform: translateY(0);
+        }
+
+        .btn-casino {
+            cursor: pointer;
+            transition: transform 0.12s ease, background-color 0.15s ease, opacity 0.15s ease;
+        }
+
+        .btn-casino:hover:not(:disabled) {
+            transform: translateY(-1px);
+        }
+
+        button:disabled {
+            opacity: 0.45;
+            cursor: not-allowed;
+            transform: none !important;
+        }
+
+        .active-turn-glow {
+            border-color: rgba(250, 204, 21, 0.85) !important;
+            box-shadow: 0 0 12px rgba(250, 204, 21, 0.3);
+        }
+
+        /* Iconos inline simples */
+        .ico {
+            display: inline-block;
+            font-style: normal;
+            line-height: 1;
+            margin-right: 4px;
+        }
+
+        /* =========================================================
+           BARRA SUPERIOR COMPACTA
+           ========================================================= */
+        header {
+            width: 100%;
+            height: 44px;
+            flex-shrink: 0;
+            padding: 0 14px;
+            border-bottom: 1px solid rgba(202, 138, 4, 0.35);
+            background: rgba(0, 0, 0, 0.42);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            z-index: 30;
+        }
+
+        .header-brand {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            min-width: 0;
+        }
+
+        .brand-logo {
+            width: 28px;
+            height: 28px;
+            border-radius: 9999px;
+            background: linear-gradient(135deg, #fde047, #eab308, #a16207);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #000;
+            font-weight: 700;
+            font-size: 14px;
+            flex-shrink: 0;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.4);
+        }
+
+        .brand-title {
+            margin: 0;
+            font-size: 1.125rem;
+            font-weight: 700;
+            color: #facc15;
+            letter-spacing: 0.025em;
+            white-space: nowrap;
+        }
+
+        #header-game-info {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-shrink: 0;
+        }
+
+        .round-pill {
+            padding: 4px 10px;
+            border-radius: 6px;
+            background: rgba(2, 44, 34, 0.92);
+            border: 1px solid rgba(234, 179, 8, 0.45);
+            font-size: 12px;
+            white-space: nowrap;
+        }
+
+        .round-pill span:first-child { color: #6ee7b7; }
+        #round-counter { font-weight: 700; color: #facc15; margin-left: 4px; }
+
+        #btn-mute {
+            font-size: 12px;
+            padding: 4px 8px;
+            border-radius: 6px;
+            background: rgba(2, 44, 34, 0.92);
+            border: 1px solid rgba(234, 179, 8, 0.45);
+            color: #fde047;
+            cursor: pointer;
+            white-space: nowrap;
+        }
+
+        #btn-mute:hover { background: #064e3b; }
+
+        .btn-reset-header {
+            font-size: 12px;
+            padding: 4px 10px;
+            border-radius: 6px;
+            background: rgba(127, 29, 29, 0.78);
+            border: 1px solid rgba(239, 68, 68, 0.45);
+            color: #fee2e2;
+            cursor: pointer;
+            white-space: nowrap;
+        }
+
+        .btn-reset-header:hover { background: rgba(153, 27, 27, 0.95); }
+
+        /* =========================================================
+           CONTENEDOR PRINCIPAL
+           ========================================================= */
+        main {
+            flex: 1;
+            min-height: 0;
+            width: 100%;
+            max-width: 1280px;
+            margin: 0 auto;
+            padding: 10px 12px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            overflow: hidden;
+        }
+
+        /* =========================================================
+           1. CONFIGURACIÓN INICIAL
+           ========================================================= */
+        #setup-screen {
+            width: 100%;
+            max-width: 672px;
+            margin: 0 auto;
+            border-radius: 16px;
+            padding: 20px 24px;
+            border: 1px solid rgba(234, 179, 8, 0.42);
+            max-height: 100%;
+            overflow-y: auto;
+        }
+
+        .setup-header { text-align: center; margin-bottom: 16px; }
+        .setup-header h2 { margin: 0 0 4px 0; font-size: 1.75rem; font-weight: 700; color: #facc15; }
+        .setup-header p { margin: 0; font-size: 0.875rem; color: rgba(209, 250, 229, 0.85); }
+
+        .setup-stack { display: flex; flex-direction: column; gap: 14px; }
+
+        .grid-3 {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 12px;
+        }
+
+        .grid-2 {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 10px;
+        }
+
+        .setup-box {
+            background: rgba(0, 0, 0, 0.3);
+            padding: 12px;
+            border-radius: 12px;
+            border: 1px solid rgba(4, 120, 87, 0.55);
+        }
+
+        .setup-label {
+            display: block;
+            font-size: 11px;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            color: #fde047;
+            font-weight: 700;
+            margin-bottom: 6px;
+        }
+
+        .setup-input {
+            width: 100%;
+            background: #022c22;
+            color: #ffffff;
+            border: 1px solid rgba(202, 138, 4, 0.45);
+            border-radius: 8px;
+            padding: 6px 10px;
+            font-size: 14px;
+            font-weight: 600;
+            outline: none;
+        }
+
+        .setup-input:focus { border-color: #facc15; }
+        .text-center { text-align: center; }
+
+        .name-label {
+            display: block;
+            font-size: 11px;
+            color: #6ee7b7;
+            margin-bottom: 4px;
+        }
+
+        #setup-error {
+            text-align: center;
+            font-size: 12px;
+            color: #fecaca;
+            background: rgba(127, 29, 29, 0.65);
+            border: 1px solid rgba(239, 68, 68, 0.5);
+            border-radius: 8px;
+            padding: 6px 12px;
+        }
+
+        .rules-bar {
+            font-size: 11px;
+            color: rgba(167, 243, 208, 0.85);
+            background: rgba(2, 44, 34, 0.55);
+            padding: 8px;
+            border-radius: 8px;
+            border: 1px solid rgba(6, 95, 70, 0.55);
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px 16px;
+            justify-content: center;
+        }
+
+        .rules-bar .chk { color: #facc15; margin-right: 4px; }
+
+        .btn-start {
+            width: 100%;
+            padding: 10px;
+            border-radius: 12px;
+            font-size: 16px;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+
+        /* =========================================================
+           2. PANTALLA PRINCIPAL DE JUEGO
+           ========================================================= */
+        #game-screen {
+            width: 100%;
+            height: 100%;
+            min-height: 0;
+            display: flex;
+            flex-direction: row;
+            gap: 12px;
+            overflow: hidden;
+        }
+
+        .sidebar {
+            width: 235px;
+            flex-shrink: 0;
+            border-radius: 12px;
+            padding: 12px;
+            display: flex;
+            flex-direction: column;
+            min-height: 0;
+        }
+
+        .sidebar-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            border-bottom: 1px solid rgba(202, 138, 4, 0.3);
+            padding-bottom: 8px;
+            margin-bottom: 8px;
+            flex-shrink: 0;
+        }
+
+        .sidebar-header h2 {
+            margin: 0;
+            font-size: 1rem;
+            color: #facc15;
+            font-weight: 700;
+        }
+
+        #phase-badge {
+            font-size: 10px;
+            text-transform: uppercase;
+            font-weight: 700;
+            padding: 2px 8px;
+            border-radius: 9999px;
+            background: rgba(234, 179, 8, 0.2);
+            color: #fde047;
+            border: 1px solid rgba(234, 179, 8, 0.45);
+        }
+
+        #players-scoreboard {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            overflow-y: auto;
+            padding-right: 2px;
+            flex: 1;
+            min-height: 0;
+        }
+
+        .player-card {
+            border-radius: 12px;
+            padding: 10px;
+            border: 1px solid rgba(6, 95, 70, 0.65);
+            background: rgba(0, 0, 0, 0.35);
+            transition: all 0.2s ease;
+        }
+
+        .player-card.active {
+            background: rgba(6, 78, 59, 0.68);
+        }
+
+        .player-card.eliminated {
+            opacity: 0.5;
+            filter: grayscale(1);
+        }
+
+        .pc-top {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+        }
+
+        .pc-name-wrap {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            min-width: 0;
+        }
+
+        .dot-active {
+            width: 8px;
+            height: 8px;
+            border-radius: 9999px;
+            background: #facc15;
+            flex-shrink: 0;
+        }
+
+        .pc-name {
+            font-weight: 700;
+            color: #fff;
+            font-size: 14px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .pc-balance {
+            font-weight: 700;
+            color: #facc15;
+            font-size: 14px;
+        }
+
+        .pc-bottom {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-top: 4px;
+            font-size: 11px;
+        }
+
+        .pc-status { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .status-elim { color: #f87171; }
+        .status-active { color: #fde047; }
+        .status-idle { color: rgba(110, 231, 183, 0.85); }
+
+        .pc-bet { color: rgba(167, 243, 208, 0.78); }
+        .pc-bet strong { color: #fff; }
+
+        .mini-cards-row {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 4px;
+            margin-top: 6px;
+            padding-top: 6px;
+            border-top: 1px solid rgba(6, 95, 70, 0.55);
+        }
+
+        .mini-card {
+            display: inline-flex;
+            align-items: center;
+            padding: 2px 6px;
+            border-radius: 4px;
+            background: #ffffff;
+            font-size: 10px;
+            font-weight: 700;
+            line-height: 1;
+            box-shadow: 0 1px 2px rgba(0,0,0,0.25);
+        }
+
+        .mini-card.red { color: #dc2626; }
+        .mini-card.black { color: #0f172a; }
+
+        /* Mesa central */
+        .table-area {
+            flex: 1;
+            min-height: 0;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            overflow: hidden;
+        }
+
+        .dealer-panel {
+            border-radius: 12px;
+            padding: 12px;
+            text-align: center;
+            flex-shrink: 0;
+        }
+
+        .dealer-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 6px;
+        }
+
+        .dealer-title-wrap {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .dealer-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 9999px;
+            background: #facc15;
+            animation: pulse 1.6s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.4; }
+        }
+
+        .dealer-title-wrap h2 {
+            margin: 0;
+            font-size: 1.05rem;
+            color: #facc15;
+            font-weight: 700;
+        }
+
+        .score-badge {
+            padding: 2px 10px;
+            border-radius: 9999px;
+            background: rgba(0, 0, 0, 0.45);
+            border: 1px solid rgba(234, 179, 8, 0.35);
+            font-size: 12px;
+            font-weight: 700;
+            color: #fff;
+        }
+
+        .score-badge span { color: #fde047; }
+
+        .cards-row {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            min-height: 104px;
+            padding: 4px 0;
+        }
+
+        .waiting-text {
+            color: rgba(167, 243, 208, 0.6);
+            font-size: 12px;
+            font-style: italic;
+        }
+
+        #dealer-status {
+            font-size: 12px;
+            font-weight: 600;
+            color: #fef08a;
+            min-height: 16px;
+        }
+
+        #turn-banner {
+            flex-shrink: 0;
+            background: linear-gradient(90deg, rgba(2, 44, 34, 0.92), rgba(113, 63, 18, 0.45), rgba(2, 44, 34, 0.92));
+            border: 1px solid rgba(234, 179, 8, 0.5);
+            border-radius: 8px;
+            padding: 6px 12px;
+            text-align: center;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.25);
+        }
+
+        #turn-banner-text {
+            margin: 0;
+            font-size: 15px;
+            font-weight: 700;
+            color: #fde047;
+            letter-spacing: 0.02em;
+        }
+
+        .interactive-panel {
+            border-radius: 12px;
+            padding: 14px 16px;
+            flex: 1;
+            min-height: 0;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            overflow-y: auto;
+        }
+
+        /* A) Apuestas */
+        #betting-panel {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            margin: auto 0;
+        }
+
+        .bet-info { text-align: center; }
+        .bet-info p:first-child { margin: 0; font-size: 13px; color: #a7f3d0; }
+        .bet-info strong { color: #fde047; }
+        .bet-balance-big { margin: 2px 0 0 0; font-size: 24px; font-weight: 700; color: #fff; }
+
+        .bet-controls {
+            max-width: 384px;
+            width: 100%;
+            margin: 0 auto;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .bet-input-wrap {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            background: rgba(0, 0, 0, 0.42);
+            padding: 8px;
+            border-radius: 8px;
+            border: 1px solid rgba(202, 138, 4, 0.45);
+        }
+
+        .bet-currency { color: #facc15; font-weight: 700; font-size: 18px; padding-left: 4px; }
+
+        #bet-input {
+            width: 100%;
+            background: transparent;
+            border: none;
+            font-size: 20px;
+            font-weight: 700;
+            color: #fff;
+            text-align: center;
+            outline: none;
+        }
+
+        #bet-slider {
+            width: 100%;
+            accent-color: #eab308;
+            cursor: pointer;
+        }
+
+        .quick-bets {
+            display: grid;
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+            gap: 8px;
+        }
+
+        .btn-quick {
+            padding: 6px;
+            border-radius: 8px;
+            background: #065f46;
+            border: 1px solid rgba(234, 179, 8, 0.35);
+            font-weight: 700;
+            font-size: 12px;
+            color: #fff;
+        }
+
+        .btn-quick:hover:not(:disabled) { background: #047857; }
+        .btn-quick-all { background: #b45309; border-color: rgba(250, 204, 21, 0.55); }
+        .btn-quick-all:hover:not(:disabled) { background: #d97706; }
+
+        .btn-confirm-bet {
+            width: 100%;
+            padding: 10px;
+            border-radius: 12px;
+            font-size: 14px;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+
+        /* B) Juego */
+        #playing-panel {
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            height: 100%;
+            min-height: 0;
+            gap: 8px;
+        }
+
+        .playing-header {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            border-bottom: 1px solid rgba(4, 120, 87, 0.55);
+            padding-bottom: 8px;
+            flex-shrink: 0;
+        }
+
+        #active-player-title {
+            margin: 0;
+            font-size: 1.25rem;
+            color: #facc15;
+            font-weight: 700;
+            line-height: 1.2;
+        }
+
+        .playing-meta { margin: 2px 0 0 0; font-size: 12px; color: #a7f3d0; }
+        .playing-meta .yellow { color: #fde047; font-weight: 700; }
+        .playing-meta .white { color: #fff; font-weight: 600; }
+
+        .active-score-pill {
+            padding: 4px 12px;
+            border-radius: 9999px;
+            background: rgba(0, 0, 0, 0.5);
+            border: 1px solid rgba(234, 179, 8, 0.55);
+            font-size: 14px;
+            font-weight: 700;
+            color: #fff;
+        }
+
+        .active-score-pill span { color: #fde047; }
+
+        #active-player-cards { margin: auto 0; }
+
+        .msg-normal {
+            text-align: center;
+            font-size: 14px;
+            font-weight: 700;
+            min-height: 20px;
+            color: #fef08a;
+            flex-shrink: 0;
+        }
+
+        .msg-gold { color: #fde047; }
+        .msg-red { color: #f87171; }
+
+        #action-buttons {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 8px;
+            max-width: 512px;
+            width: 100%;
+            margin: 0 auto;
+            flex-shrink: 0;
+        }
+
+        .btn-action {
+            padding: 8px 10px;
+            border-radius: 12px;
+            font-weight: 700;
+            font-size: 13px;
+            color: #fff;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+        }
+
+        .btn-hit { background: #1d4ed8; border: 1px solid rgba(96, 165, 250, 0.55); }
+        .btn-hit:hover:not(:disabled) { background: #2563eb; }
+        .btn-stand { background: #047857; border: 1px solid rgba(52, 211, 153, 0.55); }
+        .btn-stand:hover:not(:disabled) { background: #059669; }
+        .btn-double { background: #d97706; border: 1px solid rgba(253, 224, 71, 0.55); }
+        .btn-double:hover:not(:disabled) { background: #f59e0b; }
+
+        .disabled-block {
+            opacity: 0.4;
+            pointer-events: none;
+        }
+
+        /* C) Resultados */
+        #results-panel {
+            display: flex;
+            flex-direction: column;
+            height: 100%;
+            min-height: 0;
+            gap: 12px;
+            justify-content: center;
+        }
+
+        .results-title {
+            margin: 0;
+            font-size: 1.25rem;
+            text-align: center;
+            color: #facc15;
+            font-weight: 700;
+            flex-shrink: 0;
+        }
+
+        #round-results-list {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 10px;
+            overflow-y: auto;
+            min-height: 0;
+            padding-right: 4px;
+        }
+
+        .res-card {
+            background: rgba(0, 0, 0, 0.42);
+            border-radius: 12px;
+            padding: 12px 14px;
+            border: 1px solid rgba(202, 138, 4, 0.35);
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            gap: 6px;
+        }
+
+        .res-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+        .res-name { font-weight: 700; color: #fff; font-size: 14px; }
+
+        .res-badge {
+            font-size: 11px;
+            padding: 2px 10px;
+            border-radius: 9999px;
+            border: 1px solid transparent;
+            font-weight: 600;
+        }
+
+        .badge-loss { background: rgba(127, 29, 29, 0.72); color: #fecaca; border-color: rgba(239, 68, 68, 0.45); }
+        .badge-bj { background: rgba(202, 138, 4, 0.42); color: #fef08a; border-color: rgba(250, 204, 21, 0.65); }
+        .badge-win { background: rgba(6, 95, 70, 0.85); color: #d1fae5; border-color: rgba(52, 211, 153, 0.55); }
+        .badge-push { background: rgba(51, 65, 85, 0.85); color: #f1f5f9; border-color: rgba(148, 163, 184, 0.45); }
+
+        .res-meta { font-size: 12px; color: rgba(167, 243, 208, 0.85); }
+        .res-meta strong { color: #fff; }
+        .delta-pos { color: #6ee7b7; font-weight: 700; }
+        .delta-neg { color: #fca5a5; font-weight: 700; }
+        .delta-zero { color: #cbd5e1; font-weight: 700; }
+
+        .elim-tag {
+            font-size: 10px;
+            text-transform: uppercase;
+            font-weight: 700;
+            padding: 2px 6px;
+            border-radius: 4px;
+            background: #dc2626;
+            color: #fff;
+            margin-left: 6px;
+        }
+
+        .res-balance {
+            text-align: right;
+            font-size: 12px;
+            color: #fde047;
+            font-weight: 600;
+            border-top: 1px solid rgba(6, 95, 70, 0.6);
+            padding-top: 6px;
+        }
+
+        .results-actions { padding-top: 4px; text-align: center; flex-shrink: 0; }
+        #btn-next-round { padding: 8px 24px; border-radius: 12px; font-size: 14px; text-transform: uppercase; letter-spacing: 0.04em; }
+
+        /* =========================================================
+           3. PANTALLA FINAL / PODIO
+           ========================================================= */
+        #gameover-screen {
+            width: 100%;
+            max-width: 576px;
+            margin: 0 auto;
+            border-radius: 16px;
+            padding: 22px 24px;
+            text-align: center;
+            border: 1px solid rgba(234, 179, 8, 0.55);
+            max-height: 100%;
+            overflow-y: auto;
+        }
+
+        #gameover-icon {
+            font-size: 46px;
+            line-height: 1;
+            margin-bottom: 8px;
+            display: inline-block;
+            filter: drop-shadow(0 0 12px rgba(250, 204, 21, 0.55));
+        }
+
+        #gameover-title { margin: 0 0 4px 0; font-size: 1.75rem; font-weight: 700; color: #facc15; }
+        #gameover-title.loss { color: #f87171; }
+        #gameover-reason { margin: 0 0 16px 0; font-size: 13px; color: #a7f3d0; }
+
+        #winner-banner {
+            background: linear-gradient(90deg, rgba(113, 63, 18, 0.42), rgba(202, 138, 4, 0.3), rgba(113, 63, 18, 0.42));
+            border: 1px solid rgba(250, 204, 21, 0.6);
+            border-radius: 12px;
+            padding: 12px;
+            margin-bottom: 16px;
+        }
+
+        #winner-label {
+            margin: 0;
+            font-size: 11px;
+            text-transform: uppercase;
+            letter-spacing: 0.1em;
+            color: #fde047;
+            font-weight: 600;
+        }
+
+        #winner-name { margin: 2px 0 0 0; font-size: 1.5rem; font-weight: 700; color: #fff; }
+        #winner-money { margin: 2px 0 0 0; font-size: 18px; font-weight: 700; color: #facc15; }
+
+        #final-leaderboard {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            margin-bottom: 18px;
+            text-align: left;
+        }
+
+        .lb-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            background: rgba(0, 0, 0, 0.4);
+            padding: 10px 14px;
+            border-radius: 12px;
+            border: 1px solid rgba(6, 95, 70, 0.65);
+        }
+
+        .lb-row.first { border-color: rgba(250, 204, 21, 0.72); }
+        .lb-left { display: flex; align-items: center; gap: 10px; }
+        .lb-medal { font-size: 18px; width: 24px; text-align: center; }
+        .lb-name { margin: 0; font-weight: 700; color: #fff; font-size: 14px; line-height: 1.2; }
+        .lb-status-elim { font-size: 10px; text-transform: uppercase; background: rgba(153, 27, 27, 0.85); color: #fee2e2; padding: 2px 8px; border-radius: 9999px; }
+        .lb-status-ok { font-size: 10px; text-transform: uppercase; background: rgba(6, 95, 70, 0.85); color: #d1fae5; padding: 2px 8px; border-radius: 9999px; }
+        .lb-money { font-size: 18px; font-weight: 700; color: #facc15; }
+        .lb-money.zero { color: #f87171; }
+
+        .btn-replay {
+            padding: 10px 24px;
+            border-radius: 12px;
+            font-size: 14px;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        /* =========================================================
+           MODAL DE CONFIRMACIÓN
+           ========================================================= */
+        #confirm-modal {
+            position: fixed;
+            inset: 0;
+            z-index: 50;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: rgba(0, 0, 0, 0.72);
+            backdrop-filter: blur(4px);
+            padding: 16px;
+        }
+
+        .modal-card {
+            border-radius: 16px;
+            padding: 24px;
+            max-width: 384px;
+            width: 100%;
+            text-align: center;
+            border: 1px solid rgba(234, 179, 8, 0.55);
+        }
+
+        .modal-icon { font-size: 32px; margin-bottom: 10px; }
+        .modal-card h3 { margin: 0 0 8px 0; font-size: 1.25rem; font-weight: 700; color: #fff; }
+        .modal-card p { margin: 0 0 20px 0; font-size: 14px; color: rgba(209, 250, 229, 0.85); }
+        .modal-actions { display: flex; gap: 12px; justify-content: center; }
+
+        .btn-modal-cancel {
+            flex: 1;
+            padding: 10px;
+            border-radius: 12px;
+            background: #064e3b;
+            color: #fff;
+            font-weight: 600;
+            border: 1px solid rgba(5, 150, 105, 0.55);
+        }
+
+        .btn-modal-cancel:hover { background: #065f46; }
+
+        .btn-modal-confirm {
+            flex: 1;
+            padding: 10px;
+            border-radius: 12px;
+            background: #b91c1c;
+            color: #fff;
+            font-weight: 600;
+            border: 1px solid rgba(248, 113, 113, 0.55);
+        }
+
+        .btn-modal-confirm:hover { background: #dc2626; }
+
+        /* =========================================================
+           CARTAS REALISTAS
+           ========================================================= */
+        @keyframes dealCard {
+            from {
+                opacity: 0;
+                transform: translateY(-10px) scale(0.92);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0) scale(1);
+            }
+        }
+
         .playing-card {
             width: 68px;
             height: 98px;
@@ -40,9 +1000,8 @@
             box-shadow: 0 4px 10px rgba(0, 0, 0, 0.4), inset 0 0 0 1px rgba(0, 0, 0, 0.1);
             position: relative;
             overflow: hidden;
-            box-sizing: border-box;
             user-select: none;
-            animation: dealCard 0.3s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+            animation: dealCard 0.28s cubic-bezier(0.22, 1, 0.36, 1) forwards;
             flex-shrink: 0;
         }
 
@@ -56,25 +1015,10 @@
             font-weight: 700;
         }
 
-        .card-corner.top-left {
-            top: 5px;
-            left: 6px;
-        }
-
-        .card-corner.bottom-right {
-            bottom: 5px;
-            right: 6px;
-            transform: rotate(180deg);
-        }
-
-        .card-val {
-            font-size: 13px;
-        }
-
-        .card-suit-sm {
-            font-size: 11px;
-            margin-top: 1px;
-        }
+        .card-corner.top-left { top: 5px; left: 6px; }
+        .card-corner.bottom-right { bottom: 5px; right: 6px; transform: rotate(180deg); }
+        .card-val { font-size: 13px; }
+        .card-suit-sm { font-size: 11px; margin-top: 1px; }
 
         .card-center {
             position: absolute;
@@ -85,13 +1029,8 @@
             line-height: 1;
         }
 
-        .playing-card.red {
-            color: #dc2626;
-        }
-
-        .playing-card.black {
-            color: #0f172a;
-        }
+        .playing-card.red { color: #dc2626; }
+        .playing-card.black { color: #0f172a; }
 
         .playing-card.card-back {
             background: repeating-linear-gradient(
@@ -111,68 +1050,76 @@
             top: 50%;
             left: 50%;
             transform: translate(-50%, -50%);
-            color: rgba(212, 175, 55, 0.7);
+            color: rgba(212, 175, 55, 0.72);
             font-size: 1.75rem;
         }
-        ::-webkit-scrollbar-track {
-            background: rgba(0, 0, 0, 0.2);
+
+        /* Scrollbars sutiles */
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: rgba(0, 0, 0, 0.2); }
+        ::-webkit-scrollbar-thumb { background: rgba(212, 175, 55, 0.5); border-radius: 4px; }
+
+        /* =========================================================
+           ADAPTACIÓN MÓVIL / PANTALLAS ESTRECHAS
+           ========================================================= */
+        @media (max-width: 1023px) {
+            #game-screen { flex-direction: column; }
+            .table-area { order: 1; }
+            .sidebar {
+                order: 2;
+                width: 100%;
+                max-height: 145px;
+            }
         }
-        ::-webkit-scrollbar-thumb {
-            background: rgba(212, 175, 55, 0.5);
-            border-radius: 4px;
+
+        @media (max-width: 639px) {
+            .grid-3, .grid-2, #round-results-list { grid-template-columns: 1fr; }
+            .btn-action { font-size: 12px; padding: 8px 6px; }
         }
     </style>
 </head>
-<body class="felt-pattern flex flex-col h-screen max-h-screen overflow-hidden">
+<body>
 
     <!-- ENCABEZADO COMPACTO EN UNA SOLA LÍNEA -->
-    <header class="w-full h-11 shrink-0 px-3 sm:px-4 border-b border-yellow-600/30 bg-black/40 backdrop-blur-sm flex items-center justify-between z-30">
-        <div class="flex items-center gap-2 min-w-0">
-            <div class="w-7 h-7 rounded-full bg-gradient-to-br from-yellow-300 via-yellow-500 to-yellow-700 flex items-center justify-center shadow text-black font-bold text-sm shrink-0">
-                ♠
-            </div>
-            <h1 class="font-casino text-lg font-bold text-yellow-400 tracking-wide whitespace-nowrap">
-                Blackjack Royale
-            </h1>
+    <header>
+        <div class="header-brand">
+            <div class="brand-logo">♠</div>
+            <h1 class="brand-title font-casino">Blackjack Royale</h1>
         </div>
 
-        <!-- Indicador de ronda (visible durante la partida) -->
-        <div id="header-game-info" class="hidden flex items-center gap-2 sm:gap-3 shrink-0">
-            <div class="px-2.5 py-1 rounded-md bg-emerald-950/90 border border-yellow-500/40 text-xs whitespace-nowrap">
-                <span class="text-emerald-300">Ronda:</span>
-                <span id="round-counter" class="font-bold text-yellow-400 ml-1">1 / 10</span>
+        <div id="header-game-info" class="hidden">
+            <div class="round-pill">
+                <span>Ronda:</span>
+                <span id="round-counter">1 / 10</span>
             </div>
-            <button id="btn-mute" onclick="toggleMute()" title="Activar/Silenciar sonido" class="text-xs px-2 py-1 rounded-md bg-emerald-950/90 hover:bg-emerald-900 border border-yellow-500/40 text-yellow-300 transition whitespace-nowrap">
-                <i id="mute-icon" class="fa-solid fa-volume-high"></i>
+            <button id="btn-mute" onclick="toggleMute()" title="Activar/Silenciar sonido">
+                <span id="mute-icon">🔊</span>
             </button>
-            <button onclick="confirmReset()" class="text-xs px-2.5 py-1 rounded-md bg-red-900/70 hover:bg-red-800/90 border border-red-500/40 text-red-100 transition whitespace-nowrap">
-                <i class="fa-solid fa-rotate-right mr-1"></i>Nueva Partida
+            <button onclick="confirmReset()" class="btn-reset-header">
+                ↻ Nueva Partida
             </button>
         </div>
     </header>
 
     <!-- CONTENEDOR PRINCIPAL -->
-    <main class="flex-1 min-h-0 w-full max-w-7xl mx-auto p-2.5 sm:p-3 flex flex-col justify-center overflow-hidden">
+    <main>
 
-        <!-- ==========================================
-             1. PANTALLA DE CONFIGURACIÓN INICIAL
-             ========================================== -->
-        <section id="setup-screen" class="w-full max-w-2xl mx-auto glass-panel rounded-2xl p-4 sm:p-6 border border-yellow-500/40 max-h-full overflow-y-auto">
-            <div class="text-center mb-4">
-                <h2 class="font-casino text-2xl sm:text-3xl font-bold text-yellow-400 mb-1">Configuración de la Mesa</h2>
-                <p class="text-emerald-100/80 text-xs sm:text-sm">
-                    Juega en solitario o comparte el ordenador por turnos. Apuesta mínima: <span class="text-yellow-300 font-semibold">$5</span>.
+        <!-- 1. PANTALLA DE CONFIGURACIÓN INICIAL -->
+        <section id="setup-screen" class="glass-panel">
+            <div class="setup-header">
+                <h2 class="font-casino">Configuración de la Mesa</h2>
+                <p>
+                    Juega en solitario o comparte el ordenador por turnos. Apuesta mínima: <strong style="color:#fde047">$5</strong>.
                 </p>
             </div>
 
-            <div class="space-y-3.5">
-                <!-- Parámetros numéricos -->
-                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                    <div class="bg-black/30 p-3 rounded-xl border border-emerald-700/50">
-                        <label for="num-players" class="block text-[11px] uppercase tracking-wider text-yellow-300 font-semibold mb-1.5">
-                            <i class="fa-solid fa-users mr-1"></i> Jugadores
+            <div class="setup-stack">
+                <div class="grid-3">
+                    <div class="setup-box">
+                        <label for="num-players" class="setup-label">
+                            <span class="ico">👥</span>Jugadores
                         </label>
-                        <select id="num-players" class="w-full bg-emerald-950 text-white border border-yellow-600/40 rounded-lg px-2.5 py-1.5 text-sm focus:outline-none focus:border-yellow-400 font-semibold">
+                        <select id="num-players" class="setup-input">
                             <option value="1">1 Jugador</option>
                             <option value="2" selected>2 Jugadores</option>
                             <option value="3">3 Jugadores</option>
@@ -182,185 +1129,155 @@
                         </select>
                     </div>
 
-                    <div class="bg-black/30 p-3 rounded-xl border border-emerald-700/50">
-                        <label for="max-rounds" class="block text-[11px] uppercase tracking-wider text-yellow-300 font-semibold mb-1.5">
-                            <i class="fa-solid fa-flag-checkered mr-1"></i> Rondas (1-50)
+                    <div class="setup-box">
+                        <label for="max-rounds" class="setup-label">
+                            <span class="ico">🏁</span>Rondas (1-50)
                         </label>
-                        <input id="max-rounds" type="number" min="1" max="50" value="10"
-                            class="w-full bg-emerald-950 text-white border border-yellow-600/40 rounded-lg px-2.5 py-1.5 text-sm focus:outline-none focus:border-yellow-400 font-semibold text-center">
+                        <input id="max-rounds" type="number" min="1" max="50" value="10" class="setup-input text-center">
                     </div>
 
-                    <div class="bg-black/30 p-3 rounded-xl border border-emerald-700/50">
-                        <label for="starting-money" class="block text-[11px] uppercase tracking-wider text-yellow-300 font-semibold mb-1.5">
-                            <i class="fa-solid fa-coins mr-1"></i> Saldo ($5-$100)
+                    <div class="setup-box">
+                        <label for="starting-money" class="setup-label">
+                            <span class="ico">💰</span>Saldo ($5-$100)
                         </label>
-                        <input id="starting-money" type="number" min="5" max="100" value="50"
-                            class="w-full bg-emerald-950 text-white border border-yellow-600/40 rounded-lg px-2.5 py-1.5 text-sm focus:outline-none focus:border-yellow-400 font-semibold text-center">
+                        <input id="starting-money" type="number" min="5" max="100" value="50" class="setup-input text-center">
                     </div>
                 </div>
 
-                <!-- Nombres de los jugadores -->
-                <div class="bg-black/30 p-3 rounded-xl border border-emerald-700/50">
-                    <h3 class="text-[11px] uppercase tracking-wider text-yellow-300 font-semibold mb-2">
-                        <i class="fa-solid fa-id-card mr-1"></i> Nombres de los Jugadores
+                <div class="setup-box">
+                    <h3 class="setup-label" style="margin-bottom:8px;">
+                        <span class="ico">🪪</span>Nombres de los Jugadores
                     </h3>
-                    <div id="player-names-container" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                        <!-- Generado dinámicamente por JS -->
-                    </div>
+                    <div id="player-names-container" class="grid-2"></div>
                 </div>
 
-                <!-- Botón de error si validación falla -->
-                <div id="setup-error" class="hidden text-center text-xs text-red-200 bg-red-900/60 border border-red-500/50 rounded-lg py-1.5 px-3"></div>
+                <div id="setup-error" class="hidden"></div>
 
-                <!-- Reglas resumidas -->
-                <div class="text-[11px] text-emerald-200/75 bg-emerald-950/50 p-2 rounded-lg border border-emerald-800/50 flex flex-wrap gap-x-4 gap-y-1 justify-center">
-                    <span><i class="fa-solid fa-check text-yellow-400 mr-1"></i> Blackjack 3:2</span>
-                    <span><i class="fa-solid fa-check text-yellow-400 mr-1"></i> Crupier pide hasta 17</span>
-                    <span><i class="fa-solid fa-check text-yellow-400 mr-1"></i> Saldo &lt; $5 = Eliminado</span>
+                <div class="rules-bar">
+                    <span><span class="chk">✓</span>Blackjack 3:2</span>
+                    <span><span class="chk">✓</span>Crupier pide hasta 17</span>
+                    <span><span class="chk">✓</span>Saldo &lt; $5 = Eliminado</span>
                 </div>
 
-                <!-- Botón iniciar -->
-                <button onclick="startGame()" class="btn-gold w-full py-2.5 rounded-xl text-base uppercase tracking-wider flex items-center justify-center gap-2">
-                    <i class="fa-solid fa-play"></i> Iniciar Partida
+                <button onclick="startGame()" class="btn-gold btn-start">
+                    <span>▶</span> Iniciar Partida
                 </button>
             </div>
         </section>
 
-        <!-- ==========================================
-             2. PANTALLA PRINCIPAL DE JUEGO
-             ========================================== -->
-        <section id="game-screen" class="hidden w-full h-full min-h-0 flex flex-col lg:flex-row gap-3 overflow-hidden">
+        <!-- 2. PANTALLA PRINCIPAL DE JUEGO -->
+        <section id="game-screen" class="hidden">
 
             <!-- PANEL LATERAL: TABLA DE JUGADORES -->
-            <aside class="w-full lg:w-[230px] shrink-0 glass-panel rounded-xl p-3 flex flex-col min-h-0 max-h-[140px] lg:max-h-full order-2 lg:order-1">
-                <div class="flex items-center justify-between border-b border-yellow-600/30 pb-2 mb-2 shrink-0">
-                    <h2 class="font-casino text-base text-yellow-400 font-bold">
-                        <i class="fa-solid fa-ranking-star mr-1"></i> Jugadores
-                    </h2>
-                    <span id="phase-badge" class="text-[10px] uppercase font-bold px-2 py-0.5 rounded-full bg-yellow-500/20 text-yellow-300 border border-yellow-500/40">
-                        Apuestas
-                    </span>
+            <aside class="sidebar glass-panel">
+                <div class="sidebar-header">
+                    <h2 class="font-casino"><span class="ico">🏆</span>Jugadores</h2>
+                    <span id="phase-badge">Apuestas</span>
                 </div>
-
-                <div id="players-scoreboard" class="space-y-2 overflow-y-auto pr-1 flex-1 min-h-0">
-                    <!-- Tarjetas de jugadores generadas dinámicamente -->
-                </div>
+                <div id="players-scoreboard"></div>
             </aside>
 
             <!-- MESA DE JUEGO CENTRAL -->
-            <div class="flex-1 min-h-0 flex flex-col gap-2.5 order-1 lg:order-2 overflow-hidden">
+            <div class="table-area">
 
                 <!-- ZONA DEL CRUPIER (BANCA) -->
-                <div class="glass-panel rounded-xl p-3 text-center relative shrink-0">
-                    <div class="flex items-center justify-between mb-1.5">
-                        <div class="flex items-center gap-2">
-                            <span class="w-2 h-2 rounded-full bg-yellow-400 animate-pulse"></span>
-                            <h2 class="font-casino text-base sm:text-lg text-yellow-400 font-bold">Banca (Crupier)</h2>
+                <div class="dealer-panel glass-panel">
+                    <div class="dealer-header">
+                        <div class="dealer-title-wrap">
+                            <span class="dealer-dot"></span>
+                            <h2 class="font-casino">Banca (Crupier)</h2>
                         </div>
-                        <div class="px-2.5 py-0.5 rounded-full bg-black/40 border border-yellow-500/30 text-xs font-bold text-white">
-                            Puntos: <span id="dealer-score" class="text-yellow-300">0</span>
+                        <div class="score-badge">
+                            Puntos: <span id="dealer-score">0</span>
                         </div>
                     </div>
 
-                    <div id="dealer-cards" class="flex flex-wrap items-center justify-center gap-2 min-h-[104px] py-1">
-                        <!-- Cartas del crupier -->
-                        <div class="text-emerald-200/50 text-xs italic">Esperando apuestas...</div>
+                    <div id="dealer-cards" class="cards-row">
+                        <div class="waiting-text">Esperando apuestas...</div>
                     </div>
 
-                    <div id="dealer-status" class="text-xs font-semibold text-yellow-200 min-h-[16px]"></div>
+                    <div id="dealer-status"></div>
                 </div>
 
                 <!-- BANNER DE TURNO ACTUAL -->
-                <div id="turn-banner" class="shrink-0 bg-gradient-to-r from-emerald-950/90 via-yellow-900/40 to-emerald-950/90 border border-yellow-500/50 rounded-lg py-1.5 px-3 text-center shadow">
-                    <p id="turn-banner-text" class="text-sm sm:text-base font-bold text-yellow-300 tracking-wide">
-                        Turno de Jugador 1
-                    </p>
+                <div id="turn-banner">
+                    <p id="turn-banner-text">Turno de Jugador 1</p>
                 </div>
 
                 <!-- ÁREA INTERACTIVA SEGÚN FASE -->
-                <div class="glass-panel rounded-xl p-3 sm:p-4 flex-1 min-h-0 flex flex-col justify-center overflow-y-auto">
+                <div class="interactive-panel glass-panel">
 
                     <!-- A) FASE DE APUESTAS -->
-                    <div id="betting-panel" class="hidden space-y-3 my-auto">
-                        <div class="text-center">
-                            <p class="text-emerald-200 text-xs sm:text-sm">Saldo disponible de <strong id="bet-player-name" class="text-yellow-300"></strong></p>
-                            <p class="text-2xl font-bold text-white mt-0.5">$<span id="bet-player-balance">50</span></p>
+                    <div id="betting-panel" class="hidden">
+                        <div class="bet-info">
+                            <p>Saldo disponible de <strong id="bet-player-name"></strong></p>
+                            <p class="bet-balance-big">$<span id="bet-player-balance">50</span></p>
                         </div>
 
-                        <div class="max-w-sm mx-auto space-y-2.5">
-                            <!-- Input numérico + Slider -->
-                            <div class="flex items-center gap-2 bg-black/40 p-2 rounded-lg border border-yellow-600/40">
-                                <span class="text-yellow-400 font-bold text-lg pl-1">$</span>
-                                <input id="bet-input" type="number" min="5" value="5"
-                                    class="w-full bg-transparent text-xl font-bold text-white focus:outline-none text-center">
+                        <div class="bet-controls">
+                            <div class="bet-input-wrap">
+                                <span class="bet-currency">$</span>
+                                <input id="bet-input" type="number" min="5" value="5">
                             </div>
 
-                            <input id="bet-slider" type="range" min="5" max="50" value="5" step="1"
-                                class="w-full accent-yellow-500 cursor-pointer">
+                            <input id="bet-slider" type="range" min="5" max="50" value="5" step="1">
 
-                            <!-- Botones rápidos de apuesta -->
-                            <div class="grid grid-cols-4 gap-2">
-                                <button onclick="setQuickBet(5)" class="btn-casino py-1.5 rounded-lg bg-emerald-800 hover:bg-emerald-700 border border-yellow-500/30 font-bold text-xs text-white">$5</button>
-                                <button onclick="setQuickBet(10)" id="btn-bet-10" class="btn-casino py-1.5 rounded-lg bg-emerald-800 hover:bg-emerald-700 border border-yellow-500/30 font-bold text-xs text-white">$10</button>
-                                <button onclick="setQuickBet(25)" id="btn-bet-25" class="btn-casino py-1.5 rounded-lg bg-emerald-800 hover:bg-emerald-700 border border-yellow-500/30 font-bold text-xs text-white">$25</button>
-                                <button onclick="setQuickBet('all')" class="btn-casino py-1.5 rounded-lg bg-amber-700 hover:bg-amber-600 border border-yellow-400/50 font-bold text-xs text-white">Todo</button>
+                            <div class="quick-bets">
+                                <button onclick="setQuickBet(5)" class="btn-casino btn-quick">$5</button>
+                                <button onclick="setQuickBet(10)" id="btn-bet-10" class="btn-casino btn-quick">$10</button>
+                                <button onclick="setQuickBet(25)" id="btn-bet-25" class="btn-casino btn-quick">$25</button>
+                                <button onclick="setQuickBet('all')" class="btn-casino btn-quick btn-quick-all">Todo</button>
                             </div>
 
-                            <button onclick="confirmBet()" class="btn-gold w-full py-2.5 rounded-xl text-sm uppercase tracking-wider">
-                                <i class="fa-solid fa-coins mr-1.5"></i> Apostar
+                            <button onclick="confirmBet()" class="btn-gold btn-confirm-bet">
+                                💰 Apostar
                             </button>
                         </div>
                     </div>
 
                     <!-- B) FASE DE JUEGO DEL JUGADOR -->
-                    <div id="playing-panel" class="hidden flex flex-col justify-between h-full min-h-0 gap-2">
-                        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-emerald-700/50 pb-2 shrink-0">
+                    <div id="playing-panel" class="hidden">
+                        <div class="playing-header">
                             <div>
-                                <h3 id="active-player-title" class="font-casino text-lg sm:text-xl text-yellow-400 font-bold leading-tight">Jugador</h3>
-                                <p class="text-[11px] sm:text-xs text-emerald-200">
-                                    Apuesta: <span class="text-yellow-300 font-bold">$<span id="active-player-bet">0</span></span>
-                                    | Saldo restante: <span class="text-white font-semibold">$<span id="active-player-balance">0</span></span>
+                                <h3 id="active-player-title" class="font-casino">Jugador</h3>
+                                <p class="playing-meta">
+                                    Apuesta: <span class="yellow">$<span id="active-player-bet">0</span></span>
+                                    | Saldo restante: <span class="white">$<span id="active-player-balance">0</span></span>
                                 </p>
                             </div>
-                            <div class="px-3 py-1 rounded-full bg-black/50 border border-yellow-500/50 text-sm font-bold text-white">
-                                Puntos: <span id="active-player-score" class="text-yellow-300">0</span>
+                            <div class="active-score-pill">
+                                Puntos: <span id="active-player-score">0</span>
                             </div>
                         </div>
 
-                        <!-- Cartas del jugador activo -->
-                        <div id="active-player-cards" class="flex flex-wrap items-center justify-center gap-2 min-h-[104px] py-1 my-auto">
-                            <!-- Cartas generadas por JS -->
-                        </div>
+                        <div id="active-player-cards" class="cards-row"></div>
 
-                        <div id="active-player-message" class="text-center text-xs sm:text-sm font-bold min-h-[18px] text-yellow-200 shrink-0"></div>
+                        <div id="active-player-message" class="msg-normal"></div>
 
-                        <!-- Controles de acción -->
-                        <div id="action-buttons" class="grid grid-cols-3 gap-2 max-w-lg w-full mx-auto shrink-0">
-                            <button id="btn-hit" onclick="playerHit()" class="btn-casino py-2 rounded-xl bg-blue-700 hover:bg-blue-600 border border-blue-400/50 font-bold text-xs sm:text-sm text-white flex items-center justify-center gap-1.5">
-                                <i class="fa-solid fa-plus-circle"></i> Pedir Carta
+                        <div id="action-buttons">
+                            <button id="btn-hit" onclick="playerHit()" class="btn-casino btn-action btn-hit">
+                                <span>＋</span> Pedir Carta
                             </button>
-                            <button id="btn-stand" onclick="playerStand()" class="btn-casino py-2 rounded-xl bg-emerald-700 hover:bg-emerald-600 border border-emerald-400/50 font-bold text-xs sm:text-sm text-white flex items-center justify-center gap-1.5">
-                                <i class="fa-solid fa-hand"></i> Plantarse
+                            <button id="btn-stand" onclick="playerStand()" class="btn-casino btn-action btn-stand">
+                                <span>✋</span> Plantarse
                             </button>
-                            <button id="btn-double" onclick="playerDouble()" class="btn-casino py-2 rounded-xl bg-amber-600 hover:bg-amber-500 border border-yellow-300/50 font-bold text-xs sm:text-sm text-white flex items-center justify-center gap-1.5">
-                                <i class="fa-solid fa-angles-up"></i> Doblar
+                            <button id="btn-double" onclick="playerDouble()" class="btn-casino btn-action btn-double">
+                                <span>⬆</span> Doblar
                             </button>
                         </div>
                     </div>
 
                     <!-- C) FASE DE RESOLUCIÓN DE LA RONDA -->
-                    <div id="results-panel" class="hidden flex flex-col h-full min-h-0 gap-3 justify-center">
-                        <h3 class="font-casino text-xl text-center text-yellow-400 font-bold shrink-0">
+                    <div id="results-panel" class="hidden">
+                        <h3 class="results-title font-casino">
                             Resultados de la Ronda <span id="results-round-num"></span>
                         </h3>
 
-                        <div id="round-results-list" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 overflow-y-auto min-h-0 pr-1">
-                            <!-- Resumen de cada jugador en esta ronda -->
-                        </div>
+                        <div id="round-results-list"></div>
 
-                        <div class="pt-1 text-center shrink-0">
-                            <button id="btn-next-round" onclick="nextRound()" class="btn-gold px-6 py-2 rounded-xl text-sm uppercase tracking-wider">
-                                Siguiente Ronda <i class="fa-solid fa-arrow-right ml-1.5"></i>
+                        <div class="results-actions">
+                            <button id="btn-next-round" onclick="nextRound()" class="btn-gold">
+                                Siguiente Ronda →
                             </button>
                         </div>
                     </div>
@@ -369,50 +1286,38 @@
             </div>
         </section>
 
-        <!-- ==========================================
-             3. PANTALLA FINAL / PODIO
-             ========================================== -->
-        <section id="gameover-screen" class="hidden w-full max-w-xl mx-auto glass-panel rounded-2xl p-5 sm:p-6 text-center border border-yellow-500/50 max-h-full overflow-y-auto">
-            <div class="mb-2">
-                <i id="gameover-icon" class="fa-solid fa-trophy text-4xl sm:text-5xl text-yellow-400 drop-shadow-[0_0_15px_rgba(250,204,21,0.6)]"></i>
+        <!-- 3. PANTALLA FINAL / PODIO -->
+        <section id="gameover-screen" class="glass-panel hidden">
+            <div>
+                <span id="gameover-icon">🏆</span>
             </div>
-            <h2 id="gameover-title" class="font-casino text-2xl sm:text-3xl font-bold text-yellow-400 mb-1">¡Fin de la Partida!</h2>
-            <p id="gameover-reason" class="text-emerald-200 text-xs sm:text-sm mb-4">
-                Se han completado todas las rondas.
-            </p>
+            <h2 id="gameover-title" class="font-casino">¡Fin de la Partida!</h2>
+            <p id="gameover-reason">Se han completado todas las rondas.</p>
 
-            <!-- Destacado Ganador -->
-            <div id="winner-banner" class="bg-gradient-to-r from-yellow-900/40 via-yellow-600/30 to-yellow-900/40 border border-yellow-400/60 rounded-xl p-3 mb-4">
-                <p id="winner-label" class="text-[11px] uppercase tracking-widest text-yellow-300 font-semibold">Campeón de la Mesa</p>
-                <p id="winner-name" class="font-casino text-xl sm:text-2xl font-bold text-white mt-0.5">Jugador 1</p>
-                <p id="winner-money" class="text-lg font-bold text-yellow-400 mt-0.5">$100</p>
+            <div id="winner-banner">
+                <p id="winner-label">Campeón de la Mesa</p>
+                <p id="winner-name" class="font-casino">Jugador 1</p>
+                <p id="winner-money">$100</p>
             </div>
 
-            <!-- Tabla de clasificación final -->
-            <div id="final-leaderboard" class="space-y-2 mb-5 text-left">
-                <!-- Generado dinámicamente -->
-            </div>
+            <div id="final-leaderboard"></div>
 
-            <button onclick="resetToSetup()" class="btn-gold px-6 py-2.5 rounded-xl text-sm uppercase tracking-wider inline-flex items-center gap-2">
-                <i class="fa-solid fa-rotate-right"></i> Jugar Nueva Partida
+            <button onclick="resetToSetup()" class="btn-gold btn-replay">
+                <span>↻</span> Jugar Nueva Partida
             </button>
         </section>
 
     </main>
 
-    <!-- MODAL DE CONFIRMACIÓN PERSONALIZADO (Sin usar alert/confirm) -->
-    <div id="confirm-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm p-4">
-        <div class="glass-panel rounded-2xl p-6 max-w-sm w-full text-center border border-yellow-500/50">
-            <i class="fa-solid fa-triangle-exclamation text-3xl text-yellow-400 mb-3"></i>
-            <h3 class="font-casino text-xl font-bold text-white mb-2">¿Reiniciar partida?</h3>
-            <p class="text-sm text-emerald-100/80 mb-5">Se perderá el progreso actual y volverás a la pantalla de configuración.</p>
-            <div class="flex gap-3 justify-center">
-                <button onclick="closeConfirmModal()" class="btn-casino flex-1 py-2.5 rounded-xl bg-emerald-900 hover:bg-emerald-800 text-white font-semibold border border-emerald-600/50">
-                    Cancelar
-                </button>
-                <button onclick="resetToSetup()" class="btn-casino flex-1 py-2.5 rounded-xl bg-red-700 hover:bg-red-600 text-white font-semibold border border-red-400/50">
-                    Reiniciar
-                </button>
+    <!-- MODAL DE CONFIRMACIÓN PERSONALIZADO -->
+    <div id="confirm-modal" class="hidden">
+        <div class="modal-card glass-panel">
+            <div class="modal-icon">⚠️</div>
+            <h3 class="font-casino">¿Reiniciar partida?</h3>
+            <p>Se perderá el progreso actual y volverás a la pantalla de configuración.</p>
+            <div class="modal-actions">
+                <button onclick="closeConfirmModal()" class="btn-casino btn-modal-cancel">Cancelar</button>
+                <button onclick="resetToSetup()" class="btn-casino btn-modal-confirm">Reiniciar</button>
             </div>
         </div>
     </div>
@@ -442,9 +1347,7 @@
             isMuted = !isMuted;
             const icon = document.getElementById('mute-icon');
             if (icon) {
-                icon.className = isMuted
-                    ? 'fa-solid fa-volume-xmark text-red-300'
-                    : 'fa-solid fa-volume-high';
+                icon.textContent = isMuted ? '🔇' : '🔊';
             }
         }
 
@@ -474,44 +1377,33 @@
 
             switch (type) {
                 case 'action':
-                    // 1. Sonido breve de clic/ficha/carta (apostar, pedir, doblar, siguiente ronda)
                     playTone(620, 'triangle', now, 0.06, 0.12, 340);
                     playTone(900, 'sine', now + 0.02, 0.04, 0.06, 1100);
                     break;
-
                 case 'bust':
-                    // 2. Sonido descendente cuando un jugador se pasa (>21)
                     playTone(330, 'sawtooth', now, 0.14, 0.1, 220);
                     playTone(220, 'sawtooth', now + 0.13, 0.22, 0.1, 130);
                     break;
-
                 case 'blackjack':
-                    // 3. Acorde/fanfarria brillante para 21 o Blackjack
-                    playTone(523.25, 'triangle', now, 0.14, 0.13);        // C5
-                    playTone(659.25, 'triangle', now + 0.08, 0.14, 0.13); // E5
-                    playTone(783.99, 'triangle', now + 0.16, 0.16, 0.13); // G5
-                    playTone(1046.5, 'sine', now + 0.24, 0.36, 0.15);     // C6
+                    playTone(523.25, 'triangle', now, 0.14, 0.13);
+                    playTone(659.25, 'triangle', now + 0.08, 0.14, 0.13);
+                    playTone(783.99, 'triangle', now + 0.16, 0.16, 0.13);
+                    playTone(1046.5, 'sine', now + 0.24, 0.36, 0.15);
                     break;
-
                 case 'dealerWin':
-                    // 4. Acorde grave y oscuro cuando gana la banca a todos
-                    playTone(196.0, 'sawtooth', now, 0.38, 0.09, 175.0);  // G3
-                    playTone(155.56, 'sawtooth', now + 0.05, 0.42, 0.08, 138.0); // D#3
-                    playTone(130.81, 'triangle', now + 0.1, 0.48, 0.11, 110.0);  // C3
+                    playTone(196.0, 'sawtooth', now, 0.38, 0.09, 175.0);
+                    playTone(155.56, 'sawtooth', now + 0.05, 0.42, 0.08, 138.0);
+                    playTone(130.81, 'triangle', now + 0.1, 0.48, 0.11, 110.0);
                     break;
-
                 case 'dealerBust':
-                    // 5. Melodía ascendente alegre cuando la banca se pasa (>21)
-                    playTone(440.0, 'triangle', now, 0.11, 0.12);         // A4
-                    playTone(554.37, 'triangle', now + 0.09, 0.11, 0.12); // C#5
-                    playTone(659.25, 'triangle', now + 0.18, 0.12, 0.12); // E5
-                    playTone(880.0, 'sine', now + 0.27, 0.32, 0.14);      // A5
+                    playTone(440.0, 'triangle', now, 0.11, 0.12);
+                    playTone(554.37, 'triangle', now + 0.09, 0.11, 0.12);
+                    playTone(659.25, 'triangle', now + 0.18, 0.12, 0.12);
+                    playTone(880.0, 'sine', now + 0.27, 0.32, 0.14);
                     break;
-
                 case 'roundEndNeutral':
-                    // 6. Tono neutro/suave cuando la banca ni se pasa ni gana a todos
-                    playTone(440.0, 'sine', now, 0.16, 0.1);              // A4
-                    playTone(523.25, 'sine', now + 0.12, 0.22, 0.1);      // C5
+                    playTone(440.0, 'sine', now, 0.16, 0.1);
+                    playTone(523.25, 'sine', now + 0.12, 0.22, 0.1);
                     break;
             }
         }
@@ -533,16 +1425,16 @@
             currentRound: 1,
             maxRounds: 10,
             currentPlayerIndex: 0,
-            phase: 'setup', // 'setup', 'betting', 'playing', 'dealer', 'results', 'gameover'
+            phase: 'setup',
             hideDealerHoleCard: true
         };
 
-        // --- Inicialización de Pantalla de Configuración ---
+        // --- Inicialización ---
         document.addEventListener('DOMContentLoaded', () => {
             renderPlayerNameInputs();
             document.getElementById('num-players').addEventListener('change', renderPlayerNameInputs);
-            // Inicializar AudioContext en el primer clic del usuario
             document.addEventListener('pointerdown', ensureAudioContext, { once: true });
+
             const betInput = document.getElementById('bet-input');
             const betSlider = document.getElementById('bet-slider');
 
@@ -572,9 +1464,9 @@
                 const val = existingValues[i] || `Jugador ${i + 1}`;
                 const div = document.createElement('div');
                 div.innerHTML = `
-                    <label class="block text-[11px] text-emerald-300 mb-1">Jugador ${i + 1}</label>
+                    <label class="name-label">Jugador ${i + 1}</label>
                     <input type="text" maxlength="16" value="${val}"
-                        class="player-name-input w-full bg-emerald-950/90 text-white border border-yellow-600/30 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-yellow-400"
+                        class="player-name-input setup-input"
                         placeholder="Nombre del jugador ${i + 1}">
                 `;
                 container.appendChild(div);
@@ -589,7 +1481,6 @@
                     deck.push({ suit: suit.symbol, color: suit.color, value });
                 }
             }
-            // Barajar con Fisher-Yates
             for (let i = deck.length - 1; i > 0; i--) {
                 const j = Math.floor(Math.random() * (i + 1));
                 [deck[i], deck[j]] = [deck[j], deck[i]];
@@ -619,7 +1510,6 @@
                 }
             }
 
-            // Ajustar Ases de 11 a 1 si se pasa de 21
             while (score > 21 && aces > 0) {
                 score -= 10;
                 aces--;
@@ -684,7 +1574,8 @@
                     eliminated: false,
                     roundResult: null,
                     roundDelta: 0,
-                    statusText: 'Activo'
+                    statusText: 'Activo',
+                    turnFinished: false
                 });
             });
 
@@ -692,7 +1583,6 @@
             state.currentRound = 1;
             state.deck = createDeck();
 
-            // Cambiar de pantalla
             document.getElementById('setup-screen').classList.add('hidden');
             document.getElementById('gameover-screen').classList.add('hidden');
             document.getElementById('game-screen').classList.remove('hidden');
@@ -702,7 +1592,6 @@
         }
 
         function startRound() {
-            // Eliminar jugadores que no pueden cubrir la apuesta mínima
             state.players.forEach(p => {
                 p.bet = 0;
                 p.hand = [];
@@ -717,7 +1606,6 @@
                 }
             });
 
-            // Verificar si quedan jugadores activos
             const activePlayers = state.players.filter(p => !p.eliminated);
             if (activePlayers.length <= 1 && state.players.length > 1) {
                 endGame(activePlayers.length === 1
@@ -735,11 +1623,10 @@
             state.phase = 'betting';
 
             document.getElementById('round-counter').textContent = `${state.currentRound} / ${state.maxRounds}`;
-            document.getElementById('dealer-cards').innerHTML = `<div class="text-emerald-200/60 text-sm italic">Esperando apuestas de los jugadores...</div>`;
+            document.getElementById('dealer-cards').innerHTML = `<div class="waiting-text">Esperando apuestas de los jugadores...</div>`;
             document.getElementById('dealer-score').textContent = '0';
             document.getElementById('dealer-status').textContent = '';
 
-            // Encontrar primer jugador activo
             state.currentPlayerIndex = state.players.findIndex(p => !p.eliminated);
             showBettingTurn();
         }
@@ -787,7 +1674,7 @@
             player.balance -= bet;
             player.statusText = 'Listo';
             playSound('action');
-            // Pasar al siguiente jugador activo que aún no haya apostado
+
             let nextIdx = -1;
             for (let i = state.currentPlayerIndex + 1; i < state.players.length; i++) {
                 if (!state.players[i].eliminated) {
@@ -809,18 +1696,15 @@
             state.phase = 'playing';
             state.hideDealerHoleCard = true;
 
-            // 2 cartas a cada jugador activo
             state.players.forEach(p => {
                 if (!p.eliminated) {
                     p.hand = [drawCard(), drawCard()];
                 }
             });
 
-            // 2 cartas a la banca
             state.dealer.hand = [drawCard(), drawCard()];
             renderDealer();
 
-            // Primer jugador activo
             state.currentPlayerIndex = state.players.findIndex(p => !p.eliminated);
             showPlayerTurn();
         }
@@ -846,7 +1730,7 @@
             }
         }
 
-        // --- Fase de Juego (Turnos de Jugadores) ---
+        // --- Fase de Juego ---
         function showPlayerTurn() {
             const player = state.players[state.currentPlayerIndex];
             const score = calculateHandScore(player.hand);
@@ -865,10 +1749,9 @@
             const btnStand = document.getElementById('btn-stand');
             const btnDouble = document.getElementById('btn-double');
 
-            // Si tiene Blackjack natural
             if (isBlackjack(player.hand)) {
                 msgEl.textContent = '¡BLACKJACK NATURAL! 🎉';
-                msgEl.className = 'text-center text-base font-bold min-h-[22px] text-yellow-300';
+                msgEl.className = 'msg-normal msg-gold';
                 btnHit.disabled = true;
                 btnStand.disabled = true;
                 btnDouble.disabled = true;
@@ -880,10 +1763,9 @@
                 return;
             }
 
-            // Si alcanza 21 puntos sin Blackjack natural
             if (score === 21) {
                 msgEl.textContent = '¡21 puntos! 🎯';
-                msgEl.className = 'text-center text-base font-bold min-h-[22px] text-yellow-300';
+                msgEl.className = 'msg-normal msg-gold';
                 btnHit.disabled = true;
                 btnStand.disabled = true;
                 btnDouble.disabled = true;
@@ -895,10 +1777,9 @@
                 return;
             }
 
-            // Si se pasó de 21
             if (score > 21) {
                 msgEl.textContent = '¡Te pasaste de 21! 💥';
-                msgEl.className = 'text-center text-base font-bold min-h-[22px] text-red-400';
+                msgEl.className = 'msg-normal msg-red';
                 btnHit.disabled = true;
                 btnStand.disabled = true;
                 btnDouble.disabled = true;
@@ -910,11 +1791,10 @@
                 return;
             }
 
-            // Turno normal
             msgEl.textContent = '';
+            msgEl.className = 'msg-normal';
             btnHit.disabled = false;
             btnStand.disabled = false;
-            // Doblar solo en las 2 primeras cartas y con saldo suficiente
             btnDouble.disabled = !(player.hand.length === 2 && player.balance >= player.bet);
         }
 
@@ -956,17 +1836,17 @@
             const msgEl = document.getElementById('active-player-message');
             if (score > 21) {
                 msgEl.textContent = '¡Doblaste y te pasaste de 21! 💥';
-                msgEl.className = 'text-center text-base font-bold min-h-[22px] text-red-400';
+                msgEl.className = 'msg-normal msg-red';
                 player.statusText = 'Se pasó';
                 playSound('bust');
             } else if (score === 21) {
                 msgEl.textContent = '¡Doblaste y conseguiste 21! 🎯';
-                msgEl.className = 'text-center text-base font-bold min-h-[22px] text-yellow-300';
+                msgEl.className = 'msg-normal msg-gold';
                 player.statusText = '21!';
                 playSound('blackjack');
             } else {
                 msgEl.textContent = `Doblaste apuesta. Te plantas con ${score}.`;
-                msgEl.className = 'text-center text-base font-bold min-h-[22px] text-yellow-200';
+                msgEl.className = 'msg-normal';
                 player.statusText = `Plantado (${score})`;
             }
             player.turnFinished = true;
@@ -991,13 +1871,13 @@
             }
         }
 
-        // --- Turno de la Banca (Crupier) ---
+        // --- Turno de la Banca ---
         function playDealerTurn() {
             state.phase = 'dealer';
             state.hideDealerHoleCard = false;
             updatePhaseUI('playing', 'Crupier', 'Turno de la Banca (Crupier)');
             renderScoreboard();
-            document.getElementById('action-buttons').classList.add('opacity-40', 'pointer-events-none');
+            document.getElementById('action-buttons').classList.add('disabled-block');
             renderDealer();
 
             const statusEl = document.getElementById('dealer-status');
@@ -1028,7 +1908,7 @@
         // --- Resolución de la Ronda ---
         function resolveRound() {
             state.phase = 'results';
-            document.getElementById('action-buttons').classList.remove('opacity-40', 'pointer-events-none');
+            document.getElementById('action-buttons').classList.remove('disabled-block');
 
             const dealerScore = calculateHandScore(state.dealer.hand);
             const dealerBJ = isBlackjack(state.dealer.hand);
@@ -1052,36 +1932,35 @@
                     payout = 0;
                     p.roundDelta = -p.bet;
                     label = 'Te pasaste';
-                    badgeClass = 'bg-red-900/70 text-red-200 border-red-500/40';
+                    badgeClass = 'badge-loss';
                     dealerBeatCount++;
                 } else if (pBJ && !dealerBJ) {
-                    // Blackjack natural paga 3:2 (ganancia = apuesta * 1.5, devolución = apuesta + ganancia)
                     const profit = Math.floor(p.bet * 1.5);
                     payout = p.bet + profit;
                     p.roundDelta = profit;
                     label = '¡Blackjack! (3:2)';
-                    badgeClass = 'bg-yellow-600/40 text-yellow-200 border-yellow-400/60';
+                    badgeClass = 'badge-bj';
                 } else if (dealerBJ && !pBJ) {
                     payout = 0;
                     p.roundDelta = -p.bet;
                     label = 'Perdiste (Banca BJ)';
-                    badgeClass = 'bg-red-900/70 text-red-200 border-red-500/40';
+                    badgeClass = 'badge-loss';
                     dealerBeatCount++;
                 } else if (dealerScore > 21 || pScore > dealerScore) {
                     payout = p.bet * 2;
                     p.roundDelta = p.bet;
                     label = '¡Ganaste!';
-                    badgeClass = 'bg-emerald-800/80 text-emerald-100 border-emerald-400/50';
+                    badgeClass = 'badge-win';
                 } else if (pScore === dealerScore) {
                     payout = p.bet;
                     p.roundDelta = 0;
                     label = 'Empate';
-                    badgeClass = 'bg-slate-700/80 text-slate-100 border-slate-400/40';
+                    badgeClass = 'badge-push';
                 } else {
                     payout = 0;
                     p.roundDelta = -p.bet;
                     label = 'Perdiste';
-                    badgeClass = 'bg-red-900/70 text-red-200 border-red-500/40';
+                    badgeClass = 'badge-loss';
                     dealerBeatCount++;
                 }
 
@@ -1093,26 +1972,24 @@
                 }
 
                 const deltaText = p.roundDelta > 0
-                    ? `<span class="text-emerald-300 font-bold">+$${p.roundDelta}</span>`
+                    ? `<span class="delta-pos">+$${p.roundDelta}</span>`
                     : p.roundDelta < 0
-                        ? `<span class="text-red-300 font-bold">-$${Math.abs(p.roundDelta)}</span>`
-                        : `<span class="text-slate-300 font-bold">$0</span>`;
+                        ? `<span class="delta-neg">-$${Math.abs(p.roundDelta)}</span>`
+                        : `<span class="delta-zero">$0</span>`;
 
-                const elimTag = p.eliminated
-                    ? `<span class="text-[10px] uppercase font-bold px-2 py-0.5 rounded bg-red-600 text-white ml-2">Eliminado</span>`
-                    : '';
+                const elimTag = p.eliminated ? `<span class="elim-tag">Eliminado</span>` : '';
 
                 resultsList.innerHTML += `
-                    <div class="bg-black/40 rounded-xl p-3.5 border border-yellow-600/30 flex flex-col justify-between gap-2">
-                        <div class="flex items-center justify-between">
-                            <span class="font-bold text-white">${p.name} ${elimTag}</span>
-                            <span class="text-xs px-2.5 py-0.5 rounded-full border ${badgeClass} font-semibold">${label}</span>
+                    <div class="res-card">
+                        <div class="res-row">
+                            <span class="res-name">${p.name} ${elimTag}</span>
+                            <span class="res-badge ${badgeClass}">${label}</span>
                         </div>
-                        <div class="flex items-center justify-between text-xs text-emerald-200/80">
-                            <span>Mano: <strong class="text-white">${pScore} pts</strong> (Apuesta: $${p.bet})</span>
+                        <div class="res-row res-meta">
+                            <span>Mano: <strong>${pScore} pts</strong> (Apuesta: $${p.bet})</span>
                             <span>${deltaText}</span>
                         </div>
-                        <div class="text-right text-xs text-yellow-300 font-semibold border-t border-emerald-800/60 pt-1.5">
+                        <div class="res-balance">
                             Nuevo Saldo: $${p.balance}
                         </div>
                     </div>
@@ -1124,15 +2001,14 @@
             const btnNext = document.getElementById('btn-next-round');
 
             if (state.currentRound >= state.maxRounds || (remainingActive <= 1 && state.players.length > 1) || remainingActive === 0) {
-                btnNext.innerHTML = 'Ver Podio Final <i class="fa-solid fa-trophy ml-1.5"></i>';
+                btnNext.innerHTML = 'Ver Podio Final 🏆';
             } else {
-                btnNext.innerHTML = 'Siguiente Ronda <i class="fa-solid fa-arrow-right ml-1.5"></i>';
+                btnNext.innerHTML = 'Siguiente Ronda →';
             }
 
             updatePhaseUI('results', 'Resultados', `Fin de la Ronda ${state.currentRound}`);
             renderScoreboard();
 
-            // Sonido exacto de cierre de ronda
             if (dealerScore > 21) {
                 playSound('dealerBust');
             } else if (activeInRound > 0 && dealerBeatCount === activeInRound) {
@@ -1174,7 +2050,6 @@
             const reasonEl = document.getElementById('gameover-reason');
             const labelEl = document.getElementById('winner-label');
 
-            // Ordenar por saldo descendente
             const sorted = [...state.players].sort((a, b) => b.balance - a.balance);
             const topScore = sorted[0].balance;
             const winners = sorted.filter(p => p.balance === topScore);
@@ -1182,24 +2057,24 @@
             if (state.players.length === 1) {
                 const solo = state.players[0];
                 if (solo.balance >= MIN_BET) {
-                    iconEl.className = 'fa-solid fa-trophy text-4xl sm:text-5xl text-yellow-400 drop-shadow-[0_0_15px_rgba(250,204,21,0.6)]';
+                    iconEl.textContent = '🏆';
                     titleEl.textContent = '¡VICTORIA!';
-                    titleEl.className = 'font-casino text-2xl sm:text-3xl font-bold text-yellow-400 mb-1';
+                    titleEl.className = 'font-casino';
                     reasonEl.textContent = `¡Sobreviviste a las ${state.maxRounds} rondas con fondos!`;
                     labelEl.textContent = 'Resultado Final';
                 } else {
-                    iconEl.className = 'fa-solid fa-face-sad-tear text-4xl sm:text-5xl text-red-400';
+                    iconEl.textContent = '😢';
                     titleEl.textContent = '¡Derrota!';
-                    titleEl.className = 'font-casino text-2xl sm:text-3xl font-bold text-red-400 mb-1';
+                    titleEl.className = 'font-casino loss';
                     reasonEl.textContent = 'Te quedaste sin suficiente dinero para seguir apostando.';
                     labelEl.textContent = 'Saldo Final';
                 }
                 document.getElementById('winner-name').textContent = solo.name;
                 document.getElementById('winner-money').textContent = `$${solo.balance}`;
             } else {
-                iconEl.className = 'fa-solid fa-trophy text-4xl sm:text-5xl text-yellow-400 drop-shadow-[0_0_15px_rgba(250,204,21,0.6)]';
+                iconEl.textContent = '🏆';
                 titleEl.textContent = '¡Fin de la Partida!';
-                titleEl.className = 'font-casino text-2xl sm:text-3xl font-bold text-yellow-400 mb-1';
+                titleEl.className = 'font-casino';
                 reasonEl.textContent = reason;
                 labelEl.textContent = 'Campeón de la Mesa';
 
@@ -1215,19 +2090,19 @@
             leaderboard.innerHTML = sorted.map((p, idx) => {
                 const medal = idx === 0 ? '🥇' : idx === 1 ? '🥈' : idx === 2 ? '🥉' : `${idx + 1}.`;
                 const statusBadge = p.eliminated
-                    ? `<span class="text-[10px] uppercase bg-red-800/80 text-red-100 px-2 py-0.5 rounded-full">Eliminado</span>`
-                    : `<span class="text-[10px] uppercase bg-emerald-800/80 text-emerald-100 px-2 py-0.5 rounded-full">Activo</span>`;
+                    ? `<span class="lb-status-elim">Eliminado</span>`
+                    : `<span class="lb-status-ok">Activo</span>`;
 
                 return `
-                    <div class="flex items-center justify-between bg-black/40 px-3.5 py-2.5 rounded-xl border ${idx === 0 ? 'border-yellow-400/70' : 'border-emerald-800/60'}">
-                        <div class="flex items-center gap-2.5">
-                            <span class="text-lg w-6 text-center">${medal}</span>
+                    <div class="lb-row ${idx === 0 ? 'first' : ''}">
+                        <div class="lb-left">
+                            <span class="lb-medal">${medal}</span>
                             <div>
-                                <p class="font-bold text-white text-sm leading-tight">${p.name}</p>
-                                <div class="mt-0.5">${statusBadge}</div>
+                                <p class="lb-name">${p.name}</p>
+                                <div style="margin-top:2px;">${statusBadge}</div>
                             </div>
                         </div>
-                        <span class="text-lg font-bold ${p.balance > 0 ? 'text-yellow-400' : 'text-red-400'}">$${p.balance}</span>
+                        <span class="lb-money ${p.balance > 0 ? '' : 'zero'}">$${p.balance}</span>
                     </div>
                 `;
             }).join('');
@@ -1247,37 +2122,35 @@
             const container = document.getElementById('players-scoreboard');
             container.innerHTML = state.players.map((p, idx) => {
                 const isActiveTurn = (state.phase === 'betting' || state.phase === 'playing') && idx === state.currentPlayerIndex && !p.eliminated;
-                const glowClass = isActiveTurn ? 'active-turn-glow bg-emerald-900/60' : 'bg-black/35 border-emerald-800/60';
-                const elimClass = p.eliminated ? 'opacity-50 grayscale' : '';
+                const cardClasses = [
+                    'player-card',
+                    isActiveTurn ? 'active active-turn-glow' : '',
+                    p.eliminated ? 'eliminated' : ''
+                ].filter(Boolean).join(' ');
 
-                const statusColor = p.eliminated ? 'text-red-400' : isActiveTurn ? 'text-yellow-300' : 'text-emerald-300/80';
+                const statusClass = p.eliminated ? 'status-elim' : isActiveTurn ? 'status-active' : 'status-idle';
 
-                // Mostrar mini-cartas compactas si ya terminó su turno y tiene cartas en mano
                 let miniCardsHTML = '';
                 if (p.turnFinished && p.hand && p.hand.length > 0) {
                     miniCardsHTML = `
-                        <div class="flex flex-wrap gap-1 mt-1.5 pt-1.5 border-t border-emerald-800/50">
-                            ${p.hand.map(c => `
-                                <span class="inline-flex items-center px-1.5 py-0.5 rounded bg-white text-[10px] font-bold leading-none shadow-sm ${c.color === 'red' ? 'text-red-600' : 'text-slate-900'}">
-                                    ${c.value}${c.suit}
-                                </span>
-                            `).join('')}
+                        <div class="mini-cards-row">
+                            ${p.hand.map(c => `<span class="mini-card ${c.color}">${c.value}${c.suit}</span>`).join('')}
                         </div>
                     `;
                 }
 
                 return `
-                    <div class="rounded-xl p-2.5 border transition-all ${glowClass} ${elimClass}">
-                        <div class="flex items-center justify-between gap-2">
-                            <div class="flex items-center gap-2 min-w-0">
-                                ${isActiveTurn ? '<span class="w-2 h-2 rounded-full bg-yellow-400 flex-shrink-0"></span>' : ''}
-                                <span class="font-bold text-white truncate text-sm">${p.name}</span>
+                    <div class="${cardClasses}">
+                        <div class="pc-top">
+                            <div class="pc-name-wrap">
+                                ${isActiveTurn ? '<span class="dot-active"></span>' : ''}
+                                <span class="pc-name">${p.name}</span>
                             </div>
-                            <span class="font-bold text-yellow-400 text-sm">$${p.balance}</span>
+                            <span class="pc-balance">$${p.balance}</span>
                         </div>
-                        <div class="flex items-center justify-between mt-1 text-[11px]">
-                            <span class="${statusColor} font-medium truncate">${p.statusText}</span>
-                            <span class="text-emerald-200/70">Apuesta: <strong class="text-white">$${p.bet}</strong></span>
+                        <div class="pc-bottom">
+                            <span class="pc-status ${statusClass}">${p.statusText}</span>
+                            <span class="pc-bet">Apuesta: <strong>$${p.bet}</strong></span>
                         </div>
                         ${miniCardsHTML}
                     </div>
