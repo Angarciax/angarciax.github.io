@@ -1,433 +1,425 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>BINGO</title>
-  <style>
-    * {
-      box-sizing: border-box;
-      margin: 0;
-      padding: 0;
-      -webkit-tap-highlight-color: transparent;
-      user-select: none;
-    }
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>angarciax | Proyectos y Desarrollo</title>
+    <style>
+        :root {
+            --bg-color: #0d1117;
+            --surface-color: #161b22;
+            --surface-hover: #1f242c;
+            --border-color: #30363d;
+            --text-main: #c9d1d9;
+            --text-muted: #8b949e;
+            --accent: #58a6ff;
+            --accent-hover: #79c0ff;
+            --ai-badge-bg: rgba(163, 113, 247, 0.15);
+            --ai-badge-text: #d2a8ff;
+            --ai-badge-border: rgba(163, 113, 247, 0.4);
+        }
 
-    html, body {
-      width: 100%;
-      height: 100%;
-      height: 100dvh;
-      overflow: hidden;
-      font-family: system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
-      background: linear-gradient(135deg, #FF9A8B 0%, #FF6A88 55%, #FF99AC 100%);
-    }
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
 
-    .app {
-      display: flex;
-      flex-direction: column;
-      width: 100%;
-      height: 100%;
-      padding: 8px;
-      gap: 8px;
-    }
+        html {
+            scroll-behavior: smooth;
+        }
 
-    .board-container {
-      flex: 1 1 auto;
-      display: flex;
-      min-height: 0;
-      min-width: 0;
-      background: #ffffff;
-      border-radius: 18px;
-      padding: 8px;
-      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18);
-    }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            line-height: 1.6;
+        }
 
-    .grid-75 {
-      display: grid;
-      grid-template-columns: repeat(5, 1fr);
-      grid-template-rows: 0.75fr repeat(5, 1fr);
-      gap: 6px;
-      width: 100%;
-      height: 100%;
-    }
+        /* Navegación / Menú Elegante */
+        header {
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            background-color: rgba(13, 17, 23, 0.85);
+            backdrop-filter: blur(12px);
+            border-bottom: 1px solid var(--border-color);
+        }
 
-    .grid-90 {
-      display: grid;
-      grid-template-columns: repeat(9, 1fr);
-      grid-template-rows: repeat(3, 1fr);
-      gap: 6px;
-      width: 100%;
-      height: 100%;
-    }
+        .nav-container {
+            max-width: 1100px;
+            margin: 0 auto;
+            padding: 1rem 1.5rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 1rem;
+        }
 
-    .header-cell {
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      border-radius: 12px;
-      font-weight: 900;
-      color: #ffffff;
-      text-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
-      font-size: clamp(1.4rem, min(6.5vw, 5.5vh), 3.6rem);
-    }
+        .logo {
+            font-size: 1.25rem;
+            font-weight: 700;
+            color: #ffffff;
+            text-decoration: none;
+            letter-spacing: -0.5px;
+        }
 
-    .col-0 { background: #FF595E; }
-    .col-1 { background: #FF924C; }
-    .col-2 { background: #FFCA3A; color: #333333; text-shadow: none; }
-    .col-3 { background: #8AC926; }
-    .col-4 { background: #1982C4; }
+        .logo span {
+            color: var(--accent);
+        }
 
-    .cell {
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      border-radius: 14px;
-      font-weight: 900;
-      cursor: pointer;
-      transition: transform 0.1s ease, background-color 0.15s ease, color 0.15s ease;
-      position: relative;
-      overflow: hidden;
-    }
+        nav ul {
+            list-style: none;
+            display: flex;
+            gap: 1.5rem;
+            align-items: center;
+            flex-wrap: wrap;
+        }
 
-    .cell:active:not(.non-clickable) {
-      transform: scale(0.93);
-    }
+        nav a {
+            color: var(--text-main);
+            text-decoration: none;
+            font-size: 0.95rem;
+            font-weight: 500;
+            transition: color 0.2s ease;
+        }
 
-    .cell.number-cell {
-      background: #F4F7FB;
-      border: 3px solid #DCE4F2;
-      color: #1D3557;
-    }
+        nav a:hover {
+            color: var(--accent);
+        }
 
-    .grid-75 .cell.number-cell {
-      font-size: clamp(1.8rem, min(9.5vw, 8.5vh), 5.5rem);
-    }
+        /* Contenedor Principal */
+        main {
+            max-width: 1100px;
+            margin: 0 auto;
+            padding: 3rem 1.5rem 5rem;
+        }
 
-    .grid-90 .cell.number-cell {
-      font-size: clamp(1.4rem, min(6.2vw, 11vh), 4.8rem);
-    }
+        /* Sección Hero */
+        .hero {
+            text-align: center;
+            padding: 2rem 0 4rem;
+            border-bottom: 1px solid var(--border-color);
+            margin-bottom: 4rem;
+        }
 
-    .cell.number-cell.marked {
-      background: linear-gradient(135deg, #FF595E, #FF2E63);
-      border-color: #D90429;
-      color: #ffffff;
-      box-shadow: inset 0 0 0 3px rgba(255, 255, 255, 0.35);
-    }
+        .hero h1 {
+            font-size: 2.5rem;
+            color: #ffffff;
+            margin-bottom: 0.75rem;
+            letter-spacing: -0.5px;
+        }
 
-    .cell.number-cell.marked::after {
-      content: "";
-      position: absolute;
-      width: 82%;
-      height: 82%;
-      border-radius: 50%;
-      border: 4px solid rgba(255, 255, 255, 0.45);
-      pointer-events: none;
-    }
+        .hero p {
+            color: var(--text-muted);
+            font-size: 1.1rem;
+            max-width: 600px;
+            margin: 0 auto;
+        }
 
-    .cell.star-cell {
-      background: linear-gradient(135deg, #FFE066, #FFCA3A);
-      border: 3px solid #F4A261;
-      cursor: default;
-      font-size: clamp(2rem, min(10vw, 9vh), 5.8rem);
-    }
+        /* Títulos de Sección */
+        .section-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: baseline;
+            flex-wrap: wrap;
+            gap: 1rem;
+            margin-bottom: 1.75rem;
+        }
 
-    .cell.empty-cell {
-      background: repeating-linear-gradient(
-        45deg,
-        #E9F1FA,
-        #E9F1FA 10px,
-        #DCE8F7 10px,
-        #DCE8F7 20px
-      );
-      border: 3px dashed #B8CCE4;
-      cursor: default;
-    }
+        .section-header h2 {
+            font-size: 1.6rem;
+            color: #ffffff;
+            font-weight: 600;
+        }
 
-    .controls {
-      flex: 0 0 auto;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      height: 52px;
-    }
+        .section-link {
+            color: var(--accent);
+            text-decoration: none;
+            font-size: 0.95rem;
+            font-weight: 500;
+        }
 
-    .btn {
-      height: 100%;
-      border: none;
-      border-radius: 14px;
-      font-weight: 800;
-      font-size: clamp(0.95rem, 3.8vw, 1.2rem);
-      cursor: pointer;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      padding: 0 14px;
-      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.15);
-      transition: transform 0.1s ease;
-    }
+        .section-link:hover {
+            text-decoration: underline;
+        }
 
-    .btn:active {
-      transform: scale(0.96);
-    }
+        /* Cuadrícula de Proyectos Web */
+        .grid-featured {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+            gap: 1.5rem;
+            margin-bottom: 4.5rem;
+        }
 
-    .mode-switch {
-      display: flex;
-      background: rgba(255, 255, 255, 0.35);
-      padding: 4px;
-      border-radius: 14px;
-      height: 100%;
-      gap: 4px;
-    }
+        .card {
+            background-color: var(--surface-color);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            padding: 1.5rem;
+            text-decoration: none;
+            color: inherit;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            transition: transform 0.2s ease, border-color 0.2s ease, background-color 0.2s ease;
+        }
 
-    .mode-btn {
-      border: none;
-      border-radius: 10px;
-      padding: 0 12px;
-      font-weight: 800;
-      font-size: clamp(0.9rem, 3.5vw, 1.1rem);
-      cursor: pointer;
-      background: transparent;
-      color: #ffffff;
-      transition: background 0.15s ease, color 0.15s ease;
-    }
+        .card:hover {
+            transform: translateY(-4px);
+            border-color: var(--accent);
+            background-color: var(--surface-hover);
+        }
 
-    .mode-btn.active {
-      background: #ffffff;
-      color: #6A4C93;
-      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.15);
-    }
+        .card-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            gap: 0.75rem;
+            margin-bottom: 0.75rem;
+        }
 
-    .btn-clear {
-      background: #FFCA3A;
-      color: #2B2D42;
-    }
+        .card h3 {
+            font-size: 1.15rem;
+            color: #ffffff;
+            font-weight: 600;
+        }
 
-    .btn-new {
-      flex: 1 1 auto;
-      background: #6A4C93;
-      color: #ffffff;
-    }
+        .badge-ai {
+            font-size: 0.75rem;
+            font-weight: 600;
+            padding: 0.2rem 0.55rem;
+            border-radius: 20px;
+            background-color: var(--ai-badge-bg);
+            color: var(--ai-badge-text);
+            border: 1px solid var(--ai-badge-border);
+            white-space: nowrap;
+        }
 
-    @media (orientation: landscape) and (max-height: 460px) {
-      .app {
-        flex-direction: row;
-        padding: 6px;
-        gap: 6px;
-      }
-      .controls {
-        flex-direction: column;
-        width: 120px;
-        height: 100%;
-      }
-      .mode-switch {
-        width: 100%;
-        height: auto;
-        flex-direction: column;
-      }
-      .mode-btn {
-        padding: 8px 4px;
-      }
-      .btn {
-        width: 100%;
-        height: auto;
-        padding: 10px 6px;
-        text-align: center;
-      }
-    }
-  </style>
+        .card p {
+            color: var(--text-muted);
+            font-size: 0.92rem;
+            margin-bottom: 1.25rem;
+        }
+
+        .card-footer {
+            font-size: 0.88rem;
+            color: var(--accent);
+            font-weight: 500;
+            display: flex;
+            align-items: center;
+            gap: 0.35rem;
+        }
+
+        /* Lista de Otros Proyectos en GitHub */
+        .repo-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 1rem;
+        }
+
+        .repo-item {
+            background-color: var(--surface-color);
+            border: 1px solid var(--border-color);
+            border-radius: 10px;
+            padding: 1.25rem;
+            text-decoration: none;
+            color: inherit;
+            display: block;
+            transition: border-color 0.2s ease, background-color 0.2s ease;
+        }
+
+        .repo-item:hover {
+            border-color: var(--text-muted);
+            background-color: var(--surface-hover);
+        }
+
+        .repo-name {
+            color: var(--accent);
+            font-weight: 600;
+            font-size: 1.05rem;
+            margin-bottom: 0.35rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .repo-desc {
+            color: var(--text-muted);
+            font-size: 0.9rem;
+        }
+
+        /* Pie de página */
+        footer {
+            text-align: center;
+            padding: 2rem 1.5rem;
+            border-top: 1px solid var(--border-color);
+            color: var(--text-muted);
+            font-size: 0.9rem;
+        }
+
+        footer a {
+            color: var(--accent);
+            text-decoration: none;
+        }
+
+        footer a:hover {
+            text-decoration: underline;
+        }
+
+        @media (max-width: 600px) {
+            .hero h1 {
+                font-size: 2rem;
+            }
+            .nav-container {
+                flex-direction: column;
+                align-items: flex-start;
+            }
+        }
+    </style>
 </head>
 <body>
-  <div class="app">
-    <div class="board-container">
-      <div id="board" class="grid-75"></div>
-    </div>
 
-    <div class="controls">
-      <div class="mode-switch">
-        <button id="btn75" class="mode-btn active" type="button">75</button>
-        <button id="btn90" class="mode-btn" type="button">90</button>
-      </div>
-      <button id="btnClear" class="btn btn-clear" type="button"></button>
-      <button id="btnNew" class="btn btn-new" type="button"></button>
-    </div>
-  </div>
+    <header>
+        <div class="nav-container">
+            <a href="#" class="logo"><span>@</span>angarciax</a>
+            <nav>
+                <ul>
+                    <li><a href="#web-apps">Aplicaciones Web</a></li>
+                    <li><a href="#otros-proyectos">Repositorios</a></li>
+                    <li><a href="https://github.com/Angarciax?tab=repositories" target="_blank" rel="noopener noreferrer">GitHub ↗</a></li>
+                </ul>
+            </nav>
+        </div>
+    </header>
 
-  <script>
-    const isSpanish = (navigator.language || navigator.userLanguage || "en").toLowerCase().startsWith("es");
-    document.documentElement.lang = isSpanish ? "es" : "en";
+    <main>
+        <section class="hero">
+            <h1>Proyectos de angarciax</h1>
+            <p>Colección de aplicaciones web interactivas, juegos y herramientas experimentales.</p>
+        </section>
 
-    const texts = {
-      es: {
-        newCard: "Nuevo Cartón",
-        clear: "Limpiar",
-        b75: "75 Bolas",
-        b90: "90 Bolas"
-      },
-      en: {
-        newCard: "New Card",
-        clear: "Clear",
-        b75: "75 Balls",
-        b90: "90 Balls"
-      }
-    };
+        <!-- Sección de Aplicaciones Web Destacadas -->
+        <section id="web-apps">
+            <div class="section-header">
+                <h2>Aplicaciones Web</h2>
+            </div>
 
-    const t = isSpanish ? texts.es : texts.en;
-    const btn75 = document.getElementById("btn75");
-    const btn90 = document.getElementById("btn90");
-    const btnClear = document.getElementById("btnClear");
-    const btnNew = document.getElementById("btnNew");
-    const board = document.getElementById("board");
+            <div class="grid-featured">
+                <a href="https://angarciax.github.io/BingoServer75.html" class="card">
+                    <div>
+                        <div class="card-top">
+                            <h3>Proyector Bingo para sala (75 Bolas)</h3>
+                            <span class="badge-ai">IA</span>
+                        </div>
+                        <p>Interfaz de proyección para partidas de bingo clásico americano de 75 bolas en sala.</p>
+                    </div>
+                    <div class="card-footer">Abrir aplicación →</div>
+                </a>
 
-    btn75.textContent = t.b75;
-    btn90.textContent = t.b90;
-    btnClear.textContent = t.clear;
-    btnNew.textContent = t.newCard;
+                <a href="https://angarciax.github.io/BingoServer90.html" class="card">
+                    <div>
+                        <div class="card-top">
+                            <h3>Proyector Bingo para sala (90 Bolas)</h3>
+                            <span class="badge-ai">IA</span>
+                        </div>
+                        <p>Interfaz de proyección para partidas de bingo tradicional de 90 bolas en sala.</p>
+                    </div>
+                    <div class="card-footer">Abrir aplicación →</div>
+                </a>
 
-    let currentMode = 75;
+                <a href="https://angarciax.github.io/carton.html" class="card">
+                    <div>
+                        <div class="card-top">
+                            <h3>Cartón de Bingo</h3>
+                            <span class="badge-ai">IA</span>
+                        </div>
+                        <p>Generador y gestor interactivo de cartones de bingo para jugar desde el dispositivo.</p>
+                    </div>
+                    <div class="card-footer">Abrir aplicación →</div>
+                </a>
 
-    function shuffle(array) {
-      const arr = array.slice();
-      for (let i = arr.length - 1; i > 0; i--) {
-        const j = Math.floor(Math.random() * (i + 1));
-        [arr[i], arr[j]] = [arr[j], arr[i]];
-      }
-      return arr;
-    }
+                <a href="https://angarciax.github.io/blackjack.html" class="card">
+                    <div>
+                        <div class="card-top">
+                            <h3>Blackjack local multiplayer</h3>
+                            <span class="badge-ai">IA</span>
+                        </div>
+                        <p>Juego de Blackjack multijugador local directamente en el navegador.</p>
+                    </div>
+                    <div class="card-footer">Abrir aplicación →</div>
+                </a>
+            </div>
+        </section>
 
-    function range(start, end) {
-      const res = [];
-      for (let i = start; i <= end; i++) res.push(i);
-      return res;
-    }
+        <!-- Sección de Otros Proyectos en GitHub -->
+        <section id="otros-proyectos">
+            <div class="section-header">
+                <h2>Otros proyectos personales (Internos en GitHub)</h2>
+                <a href="https://github.com/Angarciax?tab=repositories" target="_blank" rel="noopener noreferrer" class="section-link">Ver todos en GitHub ↗</a>
+            </div>
 
-    function generate75Card() {
-      board.className = "grid-75";
-      board.innerHTML = "";
+            <div class="repo-grid">
+                <a href="https://github.com/Angarciax?tab=repositories" target="_blank" rel="noopener noreferrer" class="repo-item">
+                    <div class="repo-name">Bingo-python</div>
+                    <div class="repo-desc">Bingo game server for local audience.</div>
+                </a>
 
-      const letters = ["B", "I", "N", "G", "O"];
-      letters.forEach((letter, idx) => {
-        const header = document.createElement("div");
-        header.className = `header-cell col-${idx}`;
-        header.textContent = letter;
-        board.appendChild(header);
-      });
+                <a href="https://github.com/Angarciax?tab=repositories" target="_blank" rel="noopener noreferrer" class="repo-item">
+                    <div class="repo-name">1-2-3-challenge-me</div>
+                    <div class="repo-desc">Couch multiplayer party game</div>
+                </a>
 
-      const columns = [];
-      for (let c = 0; c < 5; c++) {
-        const nums = shuffle(range(c * 15 + 1, (c + 1) * 15)).slice(0, 5);
-        columns.push(nums);
-      }
+                <a href="https://github.com/Angarciax?tab=repositories" target="_blank" rel="noopener noreferrer" class="repo-item">
+                    <div class="repo-name">memory-games</div>
+                    <div class="repo-desc">Video Games for keeping memory in good shape</div>
+                </a>
 
-      for (let r = 0; r < 5; r++) {
-        for (let c = 0; c < 5; c++) {
-          const cell = document.createElement("div");
-          if (r === 2 && c === 2) {
-            cell.className = "cell star-cell non-clickable";
-            cell.textContent = "⭐";
-          } else {
-            cell.className = "cell number-cell";
-            cell.textContent = columns[c][r];
-            cell.addEventListener("click", () => {
-              cell.classList.toggle("marked");
-            });
-          }
-          board.appendChild(cell);
-        }
-      }
-    }
+                <a href="https://github.com/Angarciax?tab=repositories" target="_blank" rel="noopener noreferrer" class="repo-item">
+                    <div class="repo-name">TIC-80</div>
+                    <div class="repo-desc">TIC-80 Games</div>
+                </a>
 
-    function generate90Card() {
-      board.className = "grid-90";
-      board.innerHTML = "";
+                <a href="https://github.com/Angarciax?tab=repositories" target="_blank" rel="noopener noreferrer" class="repo-item">
+                    <div class="repo-name">TPS</div>
+                    <div class="repo-desc">Third person game (3D Platform featuring a little ghost)</div>
+                </a>
 
-      let valid = false;
-      let grid = [];
+                <a href="https://github.com/Angarciax?tab=repositories" target="_blank" rel="noopener noreferrer" class="repo-item">
+                    <div class="repo-name">Fall-block</div>
+                    <div class="repo-desc">Falling blocks game</div>
+                </a>
 
-      while (!valid) {
-        grid = Array.from({ length: 3 }, () => Array(9).fill(0));
-        const colCounts = Array(9).fill(0);
+                <a href="https://github.com/Angarciax?tab=repositories" target="_blank" rel="noopener noreferrer" class="repo-item">
+                    <div class="repo-name">3D-Snakeblock</div>
+                    <div class="repo-desc">Snake game in a 3D box</div>
+                </a>
 
-        for (let r = 0; r < 3; r++) {
-          const chosenCols = shuffle(range(0, 8)).slice(0, 5);
-          chosenCols.forEach(c => {
-            grid[r][c] = 1;
-            colCounts[c]++;
-          });
-        }
+                <a href="https://github.com/Angarciax?tab=repositories" target="_blank" rel="noopener noreferrer" class="repo-item">
+                    <div class="repo-name">Push me</div>
+                    <div class="repo-desc">Push objects to home</div>
+                </a>
 
-        if (colCounts.every(count => count >= 1)) {
-          valid = true;
-        }
-      }
+                <a href="https://github.com/Angarciax?tab=repositories" target="_blank" rel="noopener noreferrer" class="repo-item">
+                    <div class="repo-name">Two-cars-test</div>
+                    <div class="repo-desc">Drive Two cars at the same time</div>
+                </a>
 
-      for (let c = 0; c < 9; c++) {
-        const min = c === 0 ? 1 : c * 10;
-        const max = c === 8 ? 90 : c * 10 + 9;
-        const count = grid.reduce((acc, row) => acc + row[c], 0);
-        const nums = shuffle(range(min, max)).slice(0, count).sort((a, b) => a - b);
+                <a href="https://github.com/Angarciax?tab=repositories" target="_blank" rel="noopener noreferrer" class="repo-item">
+                    <div class="repo-name">LittleTrainBack</div>
+                    <div class="repo-desc">Get Little Train back game</div>
+                </a>
+            </div>
+        </section>
+    </main>
 
-        let idx = 0;
-        for (let r = 0; r < 3; r++) {
-          if (grid[r][c] === 1) {
-            grid[r][c] = nums[idx++];
-          }
-        }
-      }
+    <footer>
+        <p>© <span id="year"></span> angarciax · Alojado en <a href="https://github.com/Angarciax" target="_blank" rel="noopener noreferrer">GitHub Pages</a></p>
+    </footer>
 
-      for (let r = 0; r < 3; r++) {
-        for (let c = 0; c < 9; c++) {
-          const cell = document.createElement("div");
-          const val = grid[r][c];
-          if (val === 0) {
-            cell.className = "cell empty-cell non-clickable";
-          } else {
-            cell.className = "cell number-cell";
-            cell.textContent = val;
-            cell.addEventListener("click", () => {
-              cell.classList.toggle("marked");
-            });
-          }
-          board.appendChild(cell);
-        }
-      }
-    }
-
-    function renderCard() {
-      if (currentMode === 75) {
-        generate75Card();
-      } else {
-        generate90Card();
-      }
-    }
-
-    btn75.addEventListener("click", () => {
-      if (currentMode !== 75) {
-        currentMode = 75;
-        btn75.classList.add("active");
-        btn90.classList.remove("active");
-        renderCard();
-      }
-    });
-
-    btn90.addEventListener("click", () => {
-      if (currentMode !== 90) {
-        currentMode = 90;
-        btn90.classList.add("active");
-        btn75.classList.remove("active");
-        renderCard();
-      }
-    });
-
-    btnClear.addEventListener("click", () => {
-      document.querySelectorAll(".cell.marked").forEach(cell => {
-        cell.classList.remove("marked");
-      });
-    });
-
-    btnNew.addEventListener("click", renderCard);
-
-    renderCard();
-  </script>
+    <script>
+        document.getElementById('year').textContent = new Date().getFullYear();
+    </script>
 </body>
 </html>
