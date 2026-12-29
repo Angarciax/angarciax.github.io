@@ -1,0 +1,1133 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Entrenamiento de Memoria N-Back</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Fuente Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background-color: #0f2336;
+      color: #eef4f8;
+    }
+    @keyframes fadeSlide {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .animate-fade-slide {
+      animation: fadeSlide 0.22s ease-out forwards;
+    }
+    @keyframes shrinkWidth {
+      from { width: 100%; }
+      to { width: 0%; }
+    }
+    .animate-shrink {
+      animation: shrinkWidth 1.4s linear forwards;
+    }
+  </style>
+</head>
+<body class="h-screen overflow-hidden flex flex-col antialiased selection:bg-[#3ec9b0]/30 selection:text-[#eef4f8]">
+
+  <!-- Contenedor principal ajustado al 100vh sin scroll -->
+  <main class="flex-1 w-full max-w-4xl mx-auto px-3 sm:px-5 py-2.5 sm:py-3.5 flex flex-col justify-center min-h-0 overflow-hidden">
+
+    <!-- =========================================================
+         PANTALLA 1: INICIAL / CONFIGURACIÓN
+         ========================================================= -->
+    <section id="screen-start" class="animate-fade-slide w-full max-w-lg mx-auto">
+      <div class="bg-[#162f45] rounded-3xl shadow-xl border border-[#2b4e6e] p-5 sm:p-7">
+        <!-- Cabecera compacta -->
+        <div class="text-center mb-5">
+          <div class="inline-flex items-center justify-center w-12 h-12 rounded-2xl bg-[#1b3852] text-[#f2b84b] mb-3 border border-[#2b4e6e]">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z" />
+            </svg>
+          </div>
+          <h1 class="text-2xl sm:text-3xl font-extrabold text-[#eef4f8] tracking-tight">Ejercicio N-Back</h1>
+          <p class="mt-1.5 text-xs sm:text-sm text-[#b7d0e4]">
+            Memoriza la pregunta actual y responde a la pregunta de hace <span class="font-bold text-[#f2b84b]">N</span> pasos atrás.
+          </p>
+        </div>
+
+        <!-- Formulario -->
+        <div class="space-y-4">
+          <!-- Nombre -->
+          <div>
+            <label for="input-name" class="block text-xs sm:text-sm font-semibold text-[#eef4f8] mb-1">
+              Tu nombre <span class="text-[#f28482]">*</span>
+            </label>
+            <input
+              type="text"
+              id="input-name"
+              placeholder="Ej. Laura García"
+              maxlength="40"
+              class="w-full px-3.5 py-2.5 rounded-xl border border-[#2b4e6e] bg-[#0f2336] text-[#eef4f8] placeholder-[#6f93b2] focus:outline-none focus:ring-2 focus:ring-[#3ec9b0] focus:border-[#3ec9b0] transition text-sm"
+            >
+            <p id="name-error" class="hidden mt-1 text-xs font-medium text-[#f28482]">
+              Por favor, introduce tu nombre para empezar.
+            </p>
+          </div>
+
+          <!-- Nivel (1 a 10) -->
+          <div>
+            <div class="flex items-center justify-between mb-1">
+              <label for="select-level" class="block text-xs sm:text-sm font-semibold text-[#eef4f8]">
+                Nivel de dificultad (N)
+              </label>
+              <span id="level-info-badge" class="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-[#1b3852] text-[#3ec9b0] border border-[#2b4e6e]">
+                5 preguntas
+              </span>
+            </div>
+            <select
+              id="select-level"
+              class="w-full px-3.5 py-2.5 rounded-xl border border-[#2b4e6e] bg-[#0f2336] text-[#eef4f8] font-medium focus:outline-none focus:ring-2 focus:ring-[#3ec9b0] focus:border-[#3ec9b0] transition text-sm"
+            >
+              <option value="1" selected>Nivel 1 (responder 1 pregunta atrás)</option>
+              <option value="2">Nivel 2 (responder 2 preguntas atrás)</option>
+              <option value="3">Nivel 3 (responder 3 preguntas atrás)</option>
+              <option value="4">Nivel 4 (responder 4 preguntas atrás)</option>
+              <option value="5">Nivel 5 (responder 5 preguntas atrás)</option>
+              <option value="6">Nivel 6 (responder 6 preguntas atrás)</option>
+              <option value="7">Nivel 7 (responder 7 preguntas atrás)</option>
+              <option value="8">Nivel 8 (responder 8 preguntas atrás)</option>
+              <option value="9">Nivel 9 (responder 9 preguntas atrás)</option>
+              <option value="10">Nivel 10 (responder 10 preguntas atrás)</option>
+            </select>
+          </div>
+
+          <!-- Reglas rápidas -->
+          <div class="bg-[#0f2336]/70 rounded-2xl p-3 border border-[#2b4e6e] text-xs text-[#b7d0e4] space-y-1">
+            <p class="font-semibold text-[#eef4f8]">Puntuación:</p>
+            <div class="flex flex-wrap gap-x-4 gap-y-1">
+              <span>• Sin pista: <strong class="text-[#3ec9b0]">+1 pto</strong></span>
+              <span>• Con pista: <strong class="text-[#f2b84b]">+0.5 pts</strong></span>
+              <span>• Error: <strong class="text-[#f28482]">0 pts</strong></span>
+            </div>
+          </div>
+
+          <!-- Botones -->
+          <div class="pt-1 flex flex-col sm:flex-row gap-2.5">
+            <button
+              id="btn-start"
+              type="button"
+              class="flex-1 bg-[#3ec9b0] hover:bg-[#35b39c] active:scale-[0.99] text-[#0f2336] font-bold py-2.5 px-5 rounded-xl shadow-sm transition cursor-pointer text-sm sm:text-base"
+            >
+              Empezar ejercicio
+            </button>
+            <button
+              id="btn-open-history"
+              type="button"
+              class="sm:w-auto bg-[#1b3852] hover:bg-[#224463] active:scale-[0.99] text-[#eef4f8] font-semibold py-2.5 px-4 rounded-xl border border-[#2b4e6e] transition cursor-pointer flex items-center justify-center gap-2 text-sm"
+            >
+              <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-[#f2b84b]" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+              </svg>
+              Ver historial
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         PANTALLA 2: EJERCICIO (SIN SCROLL, 100vh)
+         ========================================================= -->
+    <section id="screen-game" class="hidden flex-col gap-2.5 h-full min-h-0 animate-fade-slide">
+      <!-- Barra superior informativa compacta -->
+      <header class="shrink-0 bg-[#162f45] rounded-2xl border border-[#2b4e6e] px-3.5 py-2 flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <div class="w-8 h-8 rounded-lg bg-[#1b3852] text-[#f2b84b] font-bold flex items-center justify-center text-xs border border-[#2b4e6e] shrink-0" id="hud-avatar">
+            ?
+          </div>
+          <p id="hud-name" class="text-xs sm:text-sm font-bold text-[#eef4f8] truncate">-</p>
+        </div>
+
+        <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+          <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#1b3852] border border-[#2b4e6e] text-[#b7d0e4] text-xs font-semibold">
+            Nivel <span id="hud-level" class="text-[#f2b84b]">1</span>
+          </span>
+          <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#1b3852] border border-[#2b4e6e] text-[#3ec9b0] text-xs font-semibold">
+            Pts: <span id="hud-score">0</span>
+          </span>
+          <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#1b3852] border border-[#2b4e6e] text-[#eef4f8] text-xs font-semibold">
+            <span id="hud-progress">1 / 5</span>
+          </span>
+          <button
+            id="btn-exit-game"
+            type="button"
+            title="Salir al inicio"
+            class="p-1.5 rounded-lg text-[#b7d0e4] hover:text-[#f28482] hover:bg-[#0f2336] transition cursor-pointer"
+          >
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+            </svg>
+          </button>
+        </div>
+      </header>
+
+      <!-- ZONA DE PREGUNTA ACTUAL (N) -->
+      <article class="flex-1 min-h-0 bg-[#162f45] rounded-2xl border border-[#2b4e6e] px-4 py-3 flex flex-col justify-between">
+        <div>
+          <div class="flex items-center justify-between gap-2 mb-1.5">
+            <span class="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-[#f2b84b] bg-[#0f2336] px-2.5 py-0.5 rounded-full border border-[#2b4e6e]">
+              Memoriza esta pregunta
+            </span>
+            <span id="upper-tag" class="text-xs font-semibold text-[#b7d0e4]">Pregunta #1</span>
+          </div>
+
+          <h2 id="upper-question-text" class="text-base sm:text-xl font-bold text-[#eef4f8] leading-snug">
+            Cargando pregunta...
+          </h2>
+          <p id="upper-options-label" class="text-[11px] sm:text-xs text-[#b7d0e4] mt-0.5 mb-2">
+            Opciones de referencia visual para memorizar:
+          </p>
+        </div>
+
+        <!-- Cuadrícula 3x3 informativa -->
+        <div id="upper-options-grid" class="grid grid-cols-3 gap-1.5 sm:gap-2 flex-1 min-h-0">
+          <!-- Generado por JS -->
+        </div>
+      </article>
+
+      <!-- ZONA DE RESPUESTA (N - NIVEL) -->
+      <article class="flex-1 min-h-0 bg-[#1b3852] rounded-2xl border border-[#2b4e6e] px-4 py-3 flex flex-col justify-between relative overflow-hidden">
+        <!-- Estado A: Todavía no toca responder (N - Nivel < 0) -->
+        <div id="lower-wait-state" class="hidden flex-1 flex-col items-center justify-center text-center gap-3">
+          <div class="w-10 h-10 rounded-xl bg-[#0f2336] text-[#3ec9b0] flex items-center justify-center border border-[#2b4e6e]">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M13 5l7 7-7 7M5 5l7 7-7 7" />
+            </svg>
+          </div>
+          <div>
+            <p class="text-sm sm:text-base font-bold text-[#eef4f8]">Aún no debes responder ninguna pregunta anterior</p>
+            <p id="lower-wait-subtitle" class="text-xs sm:text-sm text-[#b7d0e4] mt-0.5">
+              Memoriza la pregunta de arriba y pulsa el botón para continuar.
+            </p>
+          </div>
+          <button
+            id="btn-next-question"
+            type="button"
+            class="bg-[#3ec9b0] hover:bg-[#35b39c] active:scale-[0.99] text-[#0f2336] font-bold py-2.5 px-7 rounded-xl shadow-sm transition cursor-pointer text-sm"
+          >
+            Ver siguiente pregunta
+          </button>
+        </div>
+
+        <!-- Estado B: Toca responder (N - Nivel >= 0) -->
+        <div id="lower-answer-state" class="hidden flex-1 min-h-0 flex-col justify-between">
+          <div>
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-1.5">
+              <div class="flex items-center gap-2">
+                <span class="inline-flex items-center gap-1 text-[11px] font-bold uppercase tracking-wider text-[#3ec9b0] bg-[#0f2336] px-2.5 py-0.5 rounded-full border border-[#2b4e6e]">
+                  Responde ahora
+                </span>
+                <h3 id="lower-target-title" class="text-sm sm:text-base font-bold text-[#eef4f8]">
+                  Pregunta #1
+                </h3>
+              </div>
+
+              <!-- Botón de pista / recordatorio -->
+              <button
+                id="btn-hint"
+                type="button"
+                class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] sm:text-xs font-semibold bg-[#0f2336] text-[#f2b84b] border border-[#f2b84b]/40 hover:bg-[#f2b84b]/10 transition cursor-pointer"
+              >
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                </svg>
+                Ver recordatorio
+              </button>
+            </div>
+
+            <!-- Caja de pista compacta -->
+            <div id="hint-box" class="hidden mb-1.5 px-3 py-1 rounded-lg bg-[#f2b84b]/10 border border-[#f2b84b]/40 text-[#f2b84b] text-xs flex items-center justify-between gap-2">
+              <span><strong>Recordatorio:</strong> <span id="hint-text">-</span></span>
+              <span class="text-[10px] font-semibold opacity-90 shrink-0">(+0.5 pts si aciertas)</span>
+            </div>
+          </div>
+
+          <!-- Cuadrícula 3x3 de 9 botones clicables -->
+          <div id="lower-options-grid" class="grid grid-cols-3 gap-1.5 sm:gap-2 flex-1 min-h-0">
+            <!-- Generado por JS -->
+          </div>
+        </div>
+
+        <!-- Banner compacto de retroalimentación superpuesto en la parte inferior -->
+        <div id="feedback-banner" class="hidden mt-2 rounded-xl px-3 py-2 border relative overflow-hidden shrink-0">
+          <div class="flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2 min-w-0">
+              <div id="feedback-icon" class="w-7 h-7 rounded-full flex items-center justify-center shrink-0"></div>
+              <div class="min-w-0">
+                <p id="feedback-title" class="font-bold text-xs sm:text-sm leading-tight truncate">-</p>
+                <p id="feedback-detail" class="text-[11px] sm:text-xs opacity-90 truncate">-</p>
+              </div>
+            </div>
+            <button
+              id="btn-continue-feedback"
+              type="button"
+              class="px-3 py-1 rounded-lg text-xs font-bold bg-[#0f2336]/80 hover:bg-[#0f2336] text-[#eef4f8] border border-current/25 transition cursor-pointer shrink-0"
+            >
+              Continuar
+            </button>
+          </div>
+          <div class="absolute bottom-0 left-0 right-0 h-1 bg-black/20">
+            <div id="feedback-progress-bar" class="h-full bg-current opacity-60"></div>
+          </div>
+        </div>
+      </article>
+    </section>
+
+    <!-- =========================================================
+         PANTALLA 3: RESULTADOS FINALES
+         ========================================================= -->
+    <section id="screen-results" class="hidden animate-fade-slide w-full max-w-lg mx-auto">
+      <div class="bg-[#162f45] rounded-3xl shadow-xl border border-[#2b4e6e] p-6 sm:p-8 text-center">
+        <div class="inline-flex items-center justify-center w-14 h-14 rounded-full bg-[#3ec9b0]/15 text-[#3ec9b0] mb-3 border border-[#3ec9b0]/30">
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-7 h-7" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+          </svg>
+        </div>
+
+        <h2 class="text-2xl font-extrabold text-[#eef4f8]">¡Ejercicio completado!</h2>
+        <p class="text-xs sm:text-sm text-[#b7d0e4] mt-1">
+          Tu resultado se ha guardado en el historial.
+        </p>
+
+        <!-- Tarjeta de métricas -->
+        <div class="mt-5 grid grid-cols-2 gap-2.5 text-left">
+          <div class="bg-[#0f2336] rounded-xl p-3 border border-[#2b4e6e]">
+            <p class="text-[11px] text-[#b7d0e4] font-medium">Participante</p>
+            <p id="res-name" class="text-sm font-bold text-[#eef4f8] truncate mt-0.5">-</p>
+          </div>
+          <div class="bg-[#0f2336] rounded-xl p-3 border border-[#2b4e6e]">
+            <p class="text-[11px] text-[#b7d0e4] font-medium">Nivel completado</p>
+            <p id="res-level" class="text-sm font-bold text-[#f2b84b] mt-0.5">-</p>
+          </div>
+          <div class="bg-[#0f2336] rounded-xl p-3 border border-[#3ec9b0]/40">
+            <p class="text-[11px] text-[#3ec9b0] font-medium">Puntuación</p>
+            <p id="res-score" class="text-lg font-extrabold text-[#3ec9b0] mt-0.5">-</p>
+          </div>
+          <div class="bg-[#0f2336] rounded-xl p-3 border border-[#f2b84b]/40">
+            <p class="text-[11px] text-[#f2b84b] font-medium">Precisión</p>
+            <p id="res-accuracy" class="text-lg font-extrabold text-[#f2b84b] mt-0.5">-</p>
+          </div>
+        </div>
+
+        <p id="res-date" class="text-xs text-[#b7d0e4]/80 mt-3">-</p>
+
+        <!-- Botones -->
+        <div class="mt-5 flex flex-col sm:flex-row gap-2.5">
+          <button
+            id="btn-play-again"
+            type="button"
+            class="flex-1 bg-[#3ec9b0] hover:bg-[#35b39c] text-[#0f2336] font-bold py-2.5 px-4 rounded-xl transition cursor-pointer text-sm"
+          >
+            Jugar de nuevo
+          </button>
+          <button
+            id="btn-change-level"
+            type="button"
+            class="flex-1 bg-[#1b3852] hover:bg-[#224463] text-[#eef4f8] font-semibold py-2.5 px-4 rounded-xl border border-[#2b4e6e] transition cursor-pointer text-sm"
+          >
+            Cambiar nivel
+          </button>
+          <button
+            id="btn-results-history"
+            type="button"
+            class="bg-[#0f2336] hover:bg-[#1b3852] text-[#f2b84b] font-semibold py-2.5 px-4 rounded-xl border border-[#2b4e6e] transition cursor-pointer text-sm"
+          >
+            Historial
+          </button>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- =========================================================
+       MODAL DE HISTORIAL (COOKIE + LOCALSTORAGE)
+       ========================================================= -->
+  <div id="modal-history" class="hidden fixed inset-0 z-50 bg-[#07131e]/75 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-[#162f45] rounded-3xl shadow-2xl border border-[#2b4e6e] w-full max-w-2xl max-h-[82vh] flex flex-col overflow-hidden animate-fade-slide">
+      <!-- Cabecera modal -->
+      <div class="px-5 py-3.5 border-b border-[#2b4e6e] flex items-center justify-between">
+        <div>
+          <h3 class="text-base sm:text-lg font-bold text-[#eef4f8]">Historial de ejercicios</h3>
+          <p id="storage-mode-hint" class="text-[11px] sm:text-xs text-[#b7d0e4]">
+            Comprobando método de almacenamiento...
+          </p>
+        </div>
+        <button
+          id="btn-close-history"
+          type="button"
+          class="p-1.5 rounded-lg text-[#b7d0e4] hover:text-[#eef4f8] hover:bg-[#1b3852] transition cursor-pointer"
+        >
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <!-- Cuerpo tabla -->
+      <div class="p-4 overflow-y-auto flex-1">
+        <div id="history-empty" class="hidden text-center py-8 text-[#b7d0e4] text-sm">
+          Aún no hay ejercicios registrados en el historial.
+        </div>
+
+        <div id="history-table-wrapper" class="overflow-x-auto rounded-2xl border border-[#2b4e6e]">
+          <table class="w-full text-sm text-left">
+            <thead class="bg-[#0f2336] text-[#b7d0e4] text-xs uppercase tracking-wider">
+              <tr>
+                <th class="px-4 py-2.5 font-semibold">Nombre</th>
+                <th class="px-4 py-2.5 font-semibold">Fecha</th>
+                <th class="px-4 py-2.5 font-semibold text-center">Nivel</th>
+                <th class="px-4 py-2.5 font-semibold text-right">Puntos</th>
+              </tr>
+            </thead>
+            <tbody id="history-tbody" class="divide-y divide-[#2b4e6e]/70 text-[#eef4f8]">
+              <!-- Filas generadas por JS -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Pie modal -->
+      <div class="px-5 py-3 border-t border-[#2b4e6e] bg-[#0f2336]/60 flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center gap-2">
+          <button
+            id="btn-clear-history"
+            type="button"
+            class="text-xs font-semibold text-[#f28482] hover:bg-[#f28482]/10 px-3 py-1.5 rounded-lg transition cursor-pointer"
+          >
+            Borrar historial
+          </button>
+          <div id="clear-confirm-box" class="hidden items-center gap-2">
+            <span class="text-xs text-[#b7d0e4] font-medium">¿Seguro?</span>
+            <button id="btn-confirm-clear" type="button" class="text-xs font-bold bg-[#f28482] hover:bg-[#e06c6a] text-[#0f2336] px-2.5 py-1 rounded-lg cursor-pointer">
+              Sí, borrar
+            </button>
+            <button id="btn-cancel-clear" type="button" class="text-xs font-semibold bg-[#1b3852] hover:bg-[#224463] text-[#eef4f8] px-2.5 py-1 rounded-lg cursor-pointer">
+              Cancelar
+            </button>
+          </div>
+        </div>
+
+        <button
+          id="btn-close-history-footer"
+          type="button"
+          class="bg-[#3ec9b0] hover:bg-[#35b39c] text-[#0f2336] text-xs sm:text-sm font-bold px-4 py-1.5 rounded-lg transition cursor-pointer"
+        >
+          Cerrar
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       LÓGICA JAVASCRIPT
+       ========================================================= -->
+  <script>
+    // ---------- Constantes y utilidades ----------
+    const STORAGE_KEY = 'nback_historial';
+    const COOKIE_MAX_AGE = 60 * 60 * 24 * 365; // 1 año
+
+    function randInt(min, max) {
+      return Math.floor(Math.random() * (max - min + 1)) + min;
+    }
+
+    function pickRandom(arr) {
+      return arr[Math.floor(Math.random() * arr.length)];
+    }
+
+    function shuffleArray(arr) {
+      const copy = [...arr];
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      return copy;
+    }
+
+    function formatScore(val) {
+      return Number.isInteger(val) ? String(val) : val.toFixed(1);
+    }
+
+    // ---------- Persistencia inteligente: Cookie + Respaldo en localStorage ----------
+    function areCookiesSupported() {
+      try {
+        const testName = '__nback_cookie_test';
+        document.cookie = `${testName}=1; path=/; SameSite=Lax`;
+        const ok = document.cookie.includes(`${testName}=1`);
+        document.cookie = `${testName}=; max-age=0; path=/; SameSite=Lax`;
+        return ok;
+      } catch (e) {
+        return false;
+      }
+    }
+
+    function getHistoryFromStorage() {
+      // 1. Intentar leer desde cookie
+      try {
+        const cookies = document.cookie.split(';');
+        for (let c of cookies) {
+          c = c.trim();
+          if (c.startsWith(STORAGE_KEY + '=')) {
+            const raw = c.substring(STORAGE_KEY.length + 1);
+            const parsed = JSON.parse(decodeURIComponent(raw));
+            if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+          }
+        }
+      } catch (e) {
+        console.warn('No se pudo leer la cookie:', e);
+      }
+
+      // 2. Respaldo desde localStorage
+      try {
+        const lsRaw = localStorage.getItem(STORAGE_KEY);
+        if (lsRaw) {
+          const parsed = JSON.parse(lsRaw);
+          if (Array.isArray(parsed)) return parsed;
+        }
+      } catch (e) {
+        console.warn('No se pudo leer localStorage:', e);
+      }
+
+      return [];
+    }
+
+    function saveHistoryToStorage(historyArray) {
+      const trimmed = historyArray.slice(0, 50);
+      const serialized = JSON.stringify(trimmed);
+
+      // Guardar en Cookie
+      try {
+        const encoded = encodeURIComponent(serialized);
+        document.cookie = `${STORAGE_KEY}=${encoded}; max-age=${COOKIE_MAX_AGE}; path=/; SameSite=Lax`;
+      } catch (e) {
+        console.warn('Error al guardar en cookie:', e);
+      }
+
+      // Respaldo paralelo en localStorage
+      try {
+        localStorage.setItem(STORAGE_KEY, serialized);
+      } catch (e) {
+        console.warn('Error al guardar en localStorage:', e);
+      }
+    }
+
+    function addRecordToHistory(record) {
+      const history = getHistoryFromStorage();
+      history.unshift(record);
+      saveHistoryToStorage(history);
+    }
+
+    function clearAllHistory() {
+      try {
+        document.cookie = `${STORAGE_KEY}=; max-age=0; path=/; SameSite=Lax`;
+      } catch (e) {}
+      try {
+        localStorage.removeItem(STORAGE_KEY);
+      } catch (e) {}
+    }
+
+    // ---------- Banco exacto de las 12 plantillas de preguntas ----------
+    const questionTemplates = [
+      () => {
+        const x = randInt(1, 4);
+        const y = randInt(1, 5);
+        return {
+          question: `¿Cuál es la suma de estos dos números: ${x} + ${y}?`,
+          hint: 'Resultado de suma',
+          options: ['1','2','3','4','5','6','7','8','9'],
+          answer: String(x + y)
+        };
+      },
+      () => {
+        const items = [
+          { text: 'la hierba', ans: 'verde' },
+          { text: 'la sangre', ans: 'rojo' },
+          { text: 'el plátano', ans: 'amarillo' },
+          { text: 'la mandarina', ans: 'naranja' }
+        ];
+        const chosen = pickRandom(items);
+        return {
+          question: `¿De qué color es ${chosen.text}?`,
+          hint: 'Color de algo',
+          options: ['blanco','negro','azul','verde','amarillo','rojo','marrón','naranja','morado'],
+          answer: chosen.ans
+        };
+      },
+      () => ({
+        question: '¿En qué ciudad está la Torre Eiffel?',
+        hint: 'Ciudad donde está algo',
+        options: ['Roma','Madrid','Barcelona','París','Berlín','Nueva York','Sevilla','Nápoles','Oslo'],
+        answer: 'París'
+      }),
+      () => {
+        const x = randInt(5, 9);
+        const y = randInt(2, 4);
+        return {
+          question: `¿Cuál es la resta de estos dos números: ${x} - ${y}?`,
+          hint: 'Resultado de resta',
+          options: ['1','2','3','4','5','6','7','8','9'],
+          answer: String(x - y)
+        };
+      },
+      () => {
+        const items = [
+          { text: 'una vaca', ans: '4' },
+          { text: 'un pato', ans: '2' }
+        ];
+        const chosen = pickRandom(items);
+        return {
+          question: `¿Cuántas patas tiene ${chosen.text}?`,
+          hint: 'Dato sobre animal',
+          options: ['1','2','3','4','5','6','7','8','9'],
+          answer: chosen.ans
+        };
+      },
+      () => {
+        const items = [
+          { text: 'una docena', ans: '12' },
+          { text: 'una decena', ans: '10' },
+          { text: 'media docena', ans: '6' }
+        ];
+        const chosen = pickRandom(items);
+        return {
+          question: `¿Cuántos huevos hay en ${chosen.text}?`,
+          hint: 'Huevos que hacen falta',
+          options: ['2','4','6','8','10','12','14','16','18'],
+          answer: chosen.ans
+        };
+      },
+      () => {
+        const items = [
+          { text: 'Roma', ans: 'Italia' },
+          { text: 'Madrid', ans: 'España' },
+          { text: 'Berlín', ans: 'Alemania' },
+          { text: 'París', ans: 'Francia' }
+        ];
+        const chosen = pickRandom(items);
+        return {
+          question: `¿Qué país tiene como capital ${chosen.text}?`,
+          hint: 'País de algo',
+          options: ['Francia','España','Italia','Rusia','Alemania','Suiza','Argentina','India','China'],
+          answer: chosen.ans
+        };
+      },
+      () => {
+        const items = [
+          { text: 'una mano', ans: '5' },
+          { text: 'las dos manos', ans: '10' },
+          { text: 'dos manos y un pie', ans: '15' },
+          { text: 'dos manos y dos pies', ans: '20' }
+        ];
+        const chosen = pickRandom(items);
+        return {
+          question: `¿Cuántos dedos hay normalmente en ${chosen.text}?`,
+          hint: 'Dedos',
+          options: ['3','4','5','6','7','10','12','15','20'],
+          answer: chosen.ans
+        };
+      },
+      () => {
+        const items = [
+          { text: 'claro', ans: 'blanco' },
+          { text: 'oscuro', ans: 'negro' }
+        ];
+        const chosen = pickRandom(items);
+        return {
+          question: `¿Qué color es el más ${chosen.text}?`,
+          hint: 'Color de algo',
+          options: ['blanco','negro','azul','verde','amarillo','rojo','marrón','naranja','morado'],
+          answer: chosen.ans
+        };
+      },
+      () => {
+        const items = [
+          { text: 'avivarlo', ans: 'madera' },
+          { text: 'apagarlo', ans: 'agua' }
+        ];
+        const chosen = pickRandom(items);
+        return {
+          question: `Si hay un fuego, ¿qué es mejor para ${chosen.text}?`,
+          hint: 'Fuego',
+          options: ['cristal','piedra','acero','madera','huesos','agua','ladrillo','diamantes','escamas de pez'],
+          answer: chosen.ans
+        };
+      },
+      () => {
+        const items = [
+          { text: 'pisa', ans: 'pies' },
+          { text: 'huele', ans: 'nariz' },
+          { text: 'habla', ans: 'boca' },
+          { text: 'aplaude', ans: 'manos' }
+        ];
+        const chosen = pickRandom(items);
+        return {
+          question: `¿Con qué parte del cuerpo se ${chosen.text}?`,
+          hint: 'Parte del cuerpo',
+          options: ['pies','manos','nariz','boca','orejas','rodillas','uñas','codo','pelo'],
+          answer: chosen.ans
+        };
+      },
+      () => {
+        const items = [
+          { text: 'antes', ans: 'abeja' },
+          { text: 'después', ans: 'zapato' }
+        ];
+        const chosen = pickRandom(items);
+        return {
+          question: `¿Qué palabra aparece ${chosen.text} en un diccionario?`,
+          hint: 'Palabra en diccionario',
+          options: ['casa','mesa','iglesia','abeja','teléfono','sillón','zapato','ratón','bandeja'],
+          answer: chosen.ans
+        };
+      }
+    ];
+
+    function generateQuestions(total) {
+      const list = [];
+      let pool = [];
+      while (list.length < total) {
+        if (pool.length === 0) {
+          pool = shuffleArray(questionTemplates);
+        }
+        const q = pool.pop()();
+        q.hintUsed = false;
+        list.push(q);
+      }
+      return list;
+    }
+
+    // ---------- Estado ----------
+    const state = {
+      userName: '',
+      level: 1,
+      totalQuestions: 5,
+      questions: [],
+      currentIndex: 0,
+      score: 0,
+      isLocked: false,
+      advanceTimer: null
+    };
+
+    // ---------- Referencias DOM ----------
+    const screens = {
+      start: document.getElementById('screen-start'),
+      game: document.getElementById('screen-game'),
+      results: document.getElementById('screen-results')
+    };
+
+    const els = {
+      inputName: document.getElementById('input-name'),
+      nameError: document.getElementById('name-error'),
+      selectLevel: document.getElementById('select-level'),
+      levelInfoBadge: document.getElementById('level-info-badge'),
+      btnStart: document.getElementById('btn-start'),
+      btnOpenHistory: document.getElementById('btn-open-history'),
+
+      hudAvatar: document.getElementById('hud-avatar'),
+      hudName: document.getElementById('hud-name'),
+      hudLevel: document.getElementById('hud-level'),
+      hudScore: document.getElementById('hud-score'),
+      hudProgress: document.getElementById('hud-progress'),
+      btnExitGame: document.getElementById('btn-exit-game'),
+
+      upperTag: document.getElementById('upper-tag'),
+      upperQuestionText: document.getElementById('upper-question-text'),
+      upperOptionsLabel: document.getElementById('upper-options-label'),
+      upperOptionsGrid: document.getElementById('upper-options-grid'),
+
+      lowerWaitState: document.getElementById('lower-wait-state'),
+      lowerWaitSubtitle: document.getElementById('lower-wait-subtitle'),
+      btnNextQuestion: document.getElementById('btn-next-question'),
+      lowerAnswerState: document.getElementById('lower-answer-state'),
+      lowerTargetTitle: document.getElementById('lower-target-title'),
+      btnHint: document.getElementById('btn-hint'),
+      hintBox: document.getElementById('hint-box'),
+      hintText: document.getElementById('hint-text'),
+      lowerOptionsGrid: document.getElementById('lower-options-grid'),
+
+      feedbackBanner: document.getElementById('feedback-banner'),
+      feedbackIcon: document.getElementById('feedback-icon'),
+      feedbackTitle: document.getElementById('feedback-title'),
+      feedbackDetail: document.getElementById('feedback-detail'),
+      feedbackProgressBar: document.getElementById('feedback-progress-bar'),
+      btnContinueFeedback: document.getElementById('btn-continue-feedback'),
+
+      resName: document.getElementById('res-name'),
+      resLevel: document.getElementById('res-level'),
+      resScore: document.getElementById('res-score'),
+      resAccuracy: document.getElementById('res-accuracy'),
+      resDate: document.getElementById('res-date'),
+      btnPlayAgain: document.getElementById('btn-play-again'),
+      btnChangeLevel: document.getElementById('btn-change-level'),
+      btnResultsHistory: document.getElementById('btn-results-history'),
+
+      modalHistory: document.getElementById('modal-history'),
+      storageModeHint: document.getElementById('storage-mode-hint'),
+      btnCloseHistory: document.getElementById('btn-close-history'),
+      btnCloseHistoryFooter: document.getElementById('btn-close-history-footer'),
+      historyEmpty: document.getElementById('history-empty'),
+      historyTableWrapper: document.getElementById('history-table-wrapper'),
+      historyTbody: document.getElementById('history-tbody'),
+      btnClearHistory: document.getElementById('btn-clear-history'),
+      clearConfirmBox: document.getElementById('clear-confirm-box'),
+      btnConfirmClear: document.getElementById('btn-confirm-clear'),
+      btnCancelClear: document.getElementById('btn-cancel-clear')
+    };
+
+    // ---------- Navegación ----------
+    function showScreen(name) {
+      Object.values(screens).forEach(s => {
+        s.classList.add('hidden');
+        s.classList.remove('flex');
+      });
+      screens[name].classList.remove('hidden');
+      if (name === 'game') {
+        screens[name].classList.add('flex');
+      }
+    }
+
+    function updateLevelBadge() {
+      const lvl = parseInt(els.selectLevel.value, 10);
+      els.levelInfoBadge.textContent = `${Math.max(5, lvl + 2)} preguntas`;
+    }
+
+    // ---------- Inicio ----------
+    function startGame(customLevel = null) {
+      const rawName = els.inputName.value.trim();
+      if (!rawName) {
+        els.nameError.classList.remove('hidden');
+        els.inputName.focus();
+        return;
+      }
+      els.nameError.classList.add('hidden');
+
+      state.userName = rawName;
+      state.level = customLevel !== null ? customLevel : parseInt(els.selectLevel.value, 10);
+      state.totalQuestions = Math.max(5, state.level + 2);
+      state.questions = generateQuestions(state.totalQuestions);
+      state.currentIndex = 0;
+      state.score = 0;
+      state.isLocked = false;
+      clearTimeout(state.advanceTimer);
+
+      els.hudAvatar.textContent = state.userName.charAt(0).toUpperCase();
+      els.hudName.textContent = state.userName;
+      els.hudLevel.textContent = state.level;
+      els.hudScore.textContent = '0';
+
+      showScreen('game');
+      renderStep();
+    }
+
+    // ---------- Renderizado de cada paso ----------
+    function renderStep() {
+      clearTimeout(state.advanceTimer);
+      state.isLocked = false;
+      els.feedbackBanner.classList.add('hidden');
+      els.hintBox.classList.add('hidden');
+
+      const { currentIndex, totalQuestions, level, questions } = state;
+      const targetIndex = currentIndex - level;
+
+      if (currentIndex < totalQuestions) {
+        els.hudProgress.textContent = `${currentIndex + 1} / ${totalQuestions}`;
+      } else {
+        els.hudProgress.textContent = `Fin (${totalQuestions}/${totalQuestions})`;
+      }
+
+      // Pregunta actual (N)
+      els.upperOptionsGrid.innerHTML = '';
+      if (currentIndex < totalQuestions) {
+        const q = questions[currentIndex];
+        els.upperTag.textContent = `Pregunta #${currentIndex + 1}`;
+        els.upperQuestionText.textContent = q.question;
+        els.upperOptionsLabel.textContent = 'Opciones de referencia visual para memorizar:';
+        q.options.forEach(opt => {
+          const div = document.createElement('div');
+          div.className = 'flex items-center justify-center rounded-xl bg-[#0f2336] border border-[#2b4e6e] text-xs sm:text-sm font-medium text-[#b7d0e4] select-none px-2';
+          div.textContent = opt;
+          els.upperOptionsGrid.appendChild(div);
+        });
+      } else {
+        els.upperTag.textContent = 'Sin más preguntas';
+        els.upperQuestionText.textContent = 'No hay más preguntas. Sólo conteste la anterior que corresponda';
+        els.upperOptionsLabel.textContent = 'Recordatorio: n/a';
+        for (let i = 0; i < 9; i++) {
+          const div = document.createElement('div');
+          div.className = 'flex items-center justify-center rounded-xl bg-[#0f2336]/60 border border-dashed border-[#2b4e6e] text-xs sm:text-sm font-medium text-[#6f93b2] select-none px-2';
+          div.textContent = '-';
+          els.upperOptionsGrid.appendChild(div);
+        }
+      }
+
+      // Respuesta (N - Nivel)
+      if (targetIndex < 0) {
+        els.lowerWaitState.classList.remove('hidden');
+        els.lowerWaitState.classList.add('flex');
+        els.lowerAnswerState.classList.add('hidden');
+        els.lowerAnswerState.classList.remove('flex');
+
+        const remaining = Math.abs(targetIndex);
+        els.lowerWaitSubtitle.textContent =
+          remaining === 1
+            ? 'En el siguiente paso responderás a la pregunta #1.'
+            : `Memoriza esta pregunta. Empezarás a responder en ${remaining} pasos.`;
+      } else {
+        els.lowerWaitState.classList.add('hidden');
+        els.lowerWaitState.classList.remove('flex');
+        els.lowerAnswerState.classList.remove('hidden');
+        els.lowerAnswerState.classList.add('flex');
+
+        const targetQ = questions[targetIndex];
+        els.lowerTargetTitle.textContent = `Pregunta #${targetIndex + 1}`;
+        els.hintText.textContent = targetQ.hint;
+
+        if (targetQ.hintUsed) {
+          els.hintBox.classList.remove('hidden');
+          els.btnHint.disabled = true;
+          els.btnHint.classList.add('opacity-50', 'cursor-not-allowed');
+        } else {
+          els.btnHint.disabled = false;
+          els.btnHint.classList.remove('opacity-50', 'cursor-not-allowed');
+        }
+
+        els.lowerOptionsGrid.innerHTML = '';
+        targetQ.options.forEach(opt => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'flex items-center justify-center rounded-xl bg-[#0f2336] hover:bg-[#162f45] hover:border-[#3ec9b0] hover:text-[#3ec9b0] active:scale-[0.98] border border-[#2b4e6e] text-xs sm:text-sm font-semibold text-[#eef4f8] transition cursor-pointer px-2';
+          btn.textContent = opt;
+          btn.addEventListener('click', () => handleAnswer(opt, btn));
+          els.lowerOptionsGrid.appendChild(btn);
+        });
+      }
+    }
+
+    function showHint() {
+      const targetIndex = state.currentIndex - state.level;
+      if (targetIndex < 0 || state.isLocked) return;
+      const targetQ = state.questions[targetIndex];
+      targetQ.hintUsed = true;
+      els.hintText.textContent = targetQ.hint;
+      els.hintBox.classList.remove('hidden');
+      els.btnHint.disabled = true;
+      els.btnHint.classList.add('opacity-50', 'cursor-not-allowed');
+    }
+
+    function handleAnswer(selectedOption, clickedBtn) {
+      if (state.isLocked) return;
+      state.isLocked = true;
+
+      const targetIndex = state.currentIndex - state.level;
+      const targetQ = state.questions[targetIndex];
+      const isCorrect = selectedOption === targetQ.answer;
+      const earned = isCorrect ? (targetQ.hintUsed ? 0.5 : 1) : 0;
+
+      state.score += earned;
+      els.hudScore.textContent = formatScore(state.score);
+
+      const allBtns = els.lowerOptionsGrid.querySelectorAll('button');
+      allBtns.forEach(b => {
+        b.disabled = true;
+        b.classList.remove('hover:bg-[#162f45]', 'hover:border-[#3ec9b0]', 'hover:text-[#3ec9b0]', 'cursor-pointer');
+        if (b.textContent === targetQ.answer) {
+          b.className = 'flex items-center justify-center rounded-xl bg-[#3ec9b0]/20 border-2 border-[#3ec9b0] text-xs sm:text-sm font-bold text-[#3ec9b0] px-2';
+        } else if (b === clickedBtn && !isCorrect) {
+          b.className = 'flex items-center justify-center rounded-xl bg-[#f28482]/20 border-2 border-[#f28482] text-xs sm:text-sm font-bold text-[#f28482] px-2';
+        } else {
+          b.classList.add('opacity-40');
+        }
+      });
+
+      els.feedbackBanner.classList.remove(
+        'hidden',
+        'bg-[#3ec9b0]/15', 'border-[#3ec9b0]/50', 'text-[#3ec9b0]',
+        'bg-[#f28482]/15', 'border-[#f28482]/50', 'text-[#f28482]'
+      );
+
+      if (isCorrect) {
+        els.feedbackBanner.classList.add('bg-[#3ec9b0]/15', 'border-[#3ec9b0]/50', 'text-[#3ec9b0]');
+        els.feedbackIcon.className = 'w-7 h-7 rounded-full bg-[#3ec9b0]/20 text-[#3ec9b0] flex items-center justify-center shrink-0';
+        els.feedbackIcon.innerHTML = '<svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" /></svg>';
+        els.feedbackTitle.textContent = `¡Correcto! (+${formatScore(earned)} ${earned === 1 ? 'pto' : 'pts'})`;
+        els.feedbackDetail.textContent = targetQ.hintUsed
+          ? 'Acertaste usando el recordatorio.'
+          : '¡Excelente retención de memoria!';
+      } else {
+        els.feedbackBanner.classList.add('bg-[#f28482]/15', 'border-[#f28482]/50', 'text-[#f28482]');
+        els.feedbackIcon.className = 'w-7 h-7 rounded-full bg-[#f28482]/20 text-[#f28482] flex items-center justify-center shrink-0';
+        els.feedbackIcon.innerHTML = '<svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" /></svg>';
+        els.feedbackTitle.textContent = 'Incorrecto (0 pts)';
+        els.feedbackDetail.textContent = `La respuesta correcta era: "${targetQ.answer}"`;
+      }
+
+      els.feedbackProgressBar.classList.remove('animate-shrink');
+      void els.feedbackProgressBar.offsetWidth;
+      els.feedbackProgressBar.classList.add('animate-shrink');
+
+      const isLastAnswer = targetIndex === state.totalQuestions - 1;
+      state.advanceTimer = setTimeout(() => {
+        proceedAfterFeedback(isLastAnswer);
+      }, 1400);
+    }
+
+    function proceedAfterFeedback(isLastAnswer) {
+      clearTimeout(state.advanceTimer);
+      if (isLastAnswer) {
+        finishGame();
+      } else {
+        state.currentIndex++;
+        renderStep();
+      }
+    }
+
+    function finishGame() {
+      const now = new Date();
+      const dateStr = now.toLocaleString('es-ES', {
+        day: '2-digit',
+        month: '2-digit',
+        year: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit'
+      });
+
+      const accuracy = Math.round((state.score / state.totalQuestions) * 100);
+
+      addRecordToHistory({
+        name: state.userName,
+        date: dateStr,
+        level: state.level,
+        score: state.score,
+        total: state.totalQuestions
+      });
+
+      els.resName.textContent = state.userName;
+      els.resLevel.textContent = `Nivel ${state.level}`;
+      els.resScore.textContent = `${formatScore(state.score)} / ${state.totalQuestions}`;
+      els.resAccuracy.textContent = `${accuracy}%`;
+      els.resDate.textContent = `Realizado el ${dateStr}`;
+
+      showScreen('results');
+    }
+
+    // ---------- Modal de historial ----------
+    function openHistoryModal() {
+      const cookiesOk = areCookiesSupported();
+      const isLocalFile = window.location.protocol === 'file:';
+      if (cookiesOk && !isLocalFile) {
+        els.storageModeHint.textContent = 'Guardado en Cookie y respaldado en Almacenamiento Local.';
+      } else {
+        els.storageModeHint.textContent = 'Modo archivo local: guardado en Almacenamiento Local (respaldo automático porque el navegador restringe cookies en file://).';
+      }
+
+      const history = getHistoryFromStorage();
+      els.historyTbody.innerHTML = '';
+      els.clearConfirmBox.classList.add('hidden');
+      els.btnClearHistory.classList.remove('hidden');
+
+      if (history.length === 0) {
+        els.historyEmpty.classList.remove('hidden');
+        els.historyTableWrapper.classList.add('hidden');
+        els.btnClearHistory.classList.add('hidden');
+      } else {
+        els.historyEmpty.classList.add('hidden');
+        els.historyTableWrapper.classList.remove('hidden');
+        history.forEach(item => {
+          const tr = document.createElement('tr');
+          tr.className = 'hover:bg-[#1b3852]/60 transition';
+          tr.innerHTML = `
+            <td class="px-4 py-2.5 font-semibold text-[#eef4f8]">${escapeHtml(item.name)}</td>
+            <td class="px-4 py-2.5 text-[#b7d0e4] text-xs sm:text-sm">${escapeHtml(item.date)}</td>
+            <td class="px-4 py-2.5 text-center">
+              <span class="inline-block px-2 py-0.5 rounded-full text-xs font-semibold bg-[#0f2336] text-[#f2b84b] border border-[#2b4e6e]">
+                ${escapeHtml(String(item.level))}
+              </span>
+            </td>
+            <td class="px-4 py-2.5 text-right font-bold text-[#3ec9b0]">
+              ${formatScore(Number(item.score))} / ${escapeHtml(String(item.total))}
+            </td>
+          `;
+          els.historyTbody.appendChild(tr);
+        });
+      }
+
+      els.modalHistory.classList.remove('hidden');
+    }
+
+    function closeHistoryModal() {
+      els.modalHistory.classList.add('hidden');
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#039;');
+    }
+
+    // ---------- Event Listeners ----------
+    els.selectLevel.addEventListener('change', updateLevelBadge);
+    els.btnStart.addEventListener('click', () => startGame());
+    els.inputName.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') startGame();
+    });
+
+    els.btnNextQuestion.addEventListener('click', () => {
+      state.currentIndex++;
+      renderStep();
+    });
+
+    els.btnHint.addEventListener('click', showHint);
+
+    els.btnContinueFeedback.addEventListener('click', () => {
+      const targetIndex = state.currentIndex - state.level;
+      proceedAfterFeedback(targetIndex === state.totalQuestions - 1);
+    });
+
+    els.btnExitGame.addEventListener('click', () => {
+      clearTimeout(state.advanceTimer);
+      showScreen('start');
+    });
+
+    els.btnPlayAgain.addEventListener('click', () => startGame(state.level));
+    els.btnChangeLevel.addEventListener('click', () => showScreen('start'));
+    els.btnResultsHistory.addEventListener('click', openHistoryModal);
+
+    els.btnOpenHistory.addEventListener('click', openHistoryModal);
+    els.btnCloseHistory.addEventListener('click', closeHistoryModal);
+    els.btnCloseHistoryFooter.addEventListener('click', closeHistoryModal);
+    els.modalHistory.addEventListener('click', (e) => {
+      if (e.target === els.modalHistory) closeHistoryModal();
+    });
+
+    els.btnClearHistory.addEventListener('click', () => {
+      els.btnClearHistory.classList.add('hidden');
+      els.clearConfirmBox.classList.remove('hidden');
+      els.clearConfirmBox.classList.add('flex');
+    });
+    els.btnCancelClear.addEventListener('click', () => {
+      els.clearConfirmBox.classList.add('hidden');
+      els.clearConfirmBox.classList.remove('flex');
+      els.btnClearHistory.classList.remove('hidden');
+    });
+    els.btnConfirmClear.addEventListener('click', () => {
+      clearAllHistory();
+      openHistoryModal();
+    });
+
+    updateLevelBadge();
+  </script>
+</body>
+</html>
